@@ -1,12 +1,11 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { getDisciplineColor, getCatalogNumber } from "../../shared/helpers";
+import { getDisciplineColor } from "../../shared/helpers";
 import { playClickSound } from "../../shared/audio";
+import { IconCheck } from "../../shared/Icons";
 
-export default function SpecimenCard({ topic, index = 0, mastery = null }) {
+export default function SpecimenCard({ topic, mastery = null }) {
   const disciplineColor = getDisciplineColor(topic.discipline);
-  const catalogNum = getCatalogNumber(topic.id, index);
-  const isScannerMarker = ["circuit-board", "differential-gearbox", "four-stroke-engine"].includes(topic.id);
   const isSolved = mastery && mastery.bestPercentage >= 80;
 
   return (
@@ -24,163 +23,91 @@ export default function SpecimenCard({ topic, index = 0, mastery = null }) {
       <div
         className="glass-card"
         style={{
-          position: "relative",
           height: "100%",
           display: "flex",
           flexDirection: "column",
           justifyContent: "space-between",
-          padding: "22px",
-          background: "rgba(15, 23, 42, 0.75)",
-          border: isSolved ? "1px solid rgba(16, 185, 129, 0.35)" : "1px solid rgba(255, 255, 255, 0.08)",
-          borderRadius: "16px",
+          padding: "var(--space-5)",
+          background: "var(--surface-1)",
+          border: isSolved ? "1px solid rgba(16, 185, 129, 0.35)" : "1px solid var(--border)",
+          borderRadius: "var(--radius)",
+          gap: "var(--space-4)",
         }}
       >
-        {/* Top discipline-coloured accent line */}
-        <div
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            height: "3px",
-            background: isSolved
-              ? "linear-gradient(90deg, #10B981, #059669)"
-              : `linear-gradient(90deg, ${disciplineColor}, rgba(56, 189, 248, 0.4))`,
-          }}
-        />
-
         <div>
-          {/* Header row: catalog number, mastery & tools */}
           <div
             style={{
               display: "flex",
+              alignItems: "flex-start",
               justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: "12px",
+              gap: "var(--space-2)",
+              marginBottom: "var(--space-2)",
             }}
           >
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <span
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: "12px",
-                  fontWeight: 600,
-                  color: "var(--paper-400)",
-                  background: "rgba(255, 255, 255, 0.06)",
-                  padding: "2px 7px",
-                  borderRadius: "4px",
-                }}
-              >
-                {catalogNum}
-              </span>
+            <h3
+              style={{
+                fontSize: "18px",
+                fontWeight: 700,
+                lineHeight: 1.3,
+                color: "var(--text)",
+              }}
+            >
+              {topic.name}
+            </h3>
 
-              {isSolved && (
-                <span
-                  className="badge-pill badge-success"
-                  style={{ fontSize: "11px", padding: "2px 8px" }}
-                >
-                  ✓ {mastery.bestPercentage}%
-                </span>
-              )}
-            </div>
-
-            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              {isScannerMarker && (
-                <span
-                  style={{
-                    fontFamily: "var(--font-mono)",
-                    fontSize: "11px",
-                    padding: "2px 6px",
-                    borderRadius: "4px",
-                    backgroundColor: "rgba(16, 185, 129, 0.12)",
-                    color: "#34D399",
-                    border: "1px solid rgba(16, 185, 129, 0.25)",
-                  }}
-                  title="Supported by Diagram Scanner"
-                >
-                  📷 CV
-                </span>
-              )}
+            {isSolved && (
               <span
-                style={{
-                  fontFamily: "var(--font-mono)",
-                  fontSize: "12px",
-                  color: "var(--paper-400)",
-                }}
+                className="badge-pill badge-success"
+                style={{ fontSize: "11px", padding: "2px 8px", flexShrink: 0 }}
+                title={`Best score: ${mastery.bestPercentage}%`}
               >
-                📍 {topic.partsCount || topic.parts?.length || 5} pins
+                <IconCheck size={12} />
+                <span>{mastery.bestPercentage}%</span>
               </span>
-            </div>
+            )}
           </div>
 
-          {/* Title */}
-          <h3
-            style={{
-              fontSize: "19px",
-              fontWeight: 700,
-              lineHeight: 1.3,
-              marginBottom: "8px",
-              color: "#F8FAFC",
-            }}
-          >
-            {topic.name}
-          </h3>
-
-          {/* Description */}
           <p
             style={{
               fontSize: "14px",
-              color: "var(--paper-300)",
+              color: "var(--text-muted)",
               lineHeight: 1.5,
-              marginBottom: "16px",
+              display: "-webkit-box",
+              WebkitLineClamp: 2,
+              WebkitBoxOrient: "vertical",
+              overflow: "hidden",
             }}
           >
             {topic.description}
           </p>
         </div>
 
-        {/* Footer row: Discipline & Action button */}
         <div
           style={{
             display: "flex",
-            justifyContent: "space-between",
             alignItems: "center",
-            paddingTop: "12px",
-            borderTop: "1px solid rgba(255, 255, 255, 0.06)",
+            gap: "var(--space-2)",
+            paddingTop: "var(--space-3)",
+            borderTop: "1px solid var(--border)",
           }}
         >
-          <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-            <span
-              style={{
-                width: "8px",
-                height: "8px",
-                borderRadius: "50%",
-                backgroundColor: disciplineColor,
-                boxShadow: `0 0 8px ${disciplineColor}`,
-              }}
-            />
-            <span
-              style={{
-                fontSize: "12px",
-                fontWeight: 600,
-                color: "var(--paper-300)",
-              }}
-            >
-              {topic.discipline}
-            </span>
-          </div>
-
+          <span
+            style={{
+              width: "8px",
+              height: "8px",
+              borderRadius: "50%",
+              backgroundColor: disciplineColor,
+              flexShrink: 0,
+            }}
+          />
           <span
             style={{
               fontSize: "12px",
-              fontWeight: 600,
-              color: "#38BDF8",
-              display: "inline-flex",
-              alignItems: "center",
-              gap: "4px",
+              fontWeight: 500,
+              color: "var(--text-secondary)",
             }}
           >
-            Launch Bench →
+            {topic.discipline}
           </span>
         </div>
       </div>

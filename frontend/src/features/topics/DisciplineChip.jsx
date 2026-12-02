@@ -3,7 +3,7 @@ import { getDisciplineColor } from "../../shared/helpers";
 import { playClickSound } from "../../shared/audio";
 
 export default function DisciplineChip({ label, isSelected, onClick, count = null }) {
-  const color = label === "All" ? "#38BDF8" : getDisciplineColor(label);
+  const color = label === "All" ? "var(--accent)" : getDisciplineColor(label);
 
   const handleClick = () => {
     playClickSound();
@@ -17,17 +17,16 @@ export default function DisciplineChip({ label, isSelected, onClick, count = nul
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: "8px",
-        padding: "6px 14px",
-        borderRadius: "999px",
+        gap: "var(--space-2)",
+        padding: "6px 12px",
+        borderRadius: "var(--radius-pill)",
         fontSize: "12px",
-        fontWeight: isSelected ? 700 : 500,
-        color: isSelected ? "#F8FAFC" : "var(--paper-400)",
-        backgroundColor: isSelected ? "rgba(56, 189, 248, 0.16)" : "rgba(255, 255, 255, 0.04)",
-        borderColor: isSelected ? color : "rgba(255, 255, 255, 0.08)",
-        boxShadow: isSelected ? `0 0 12px ${color}35` : "none",
+        fontWeight: isSelected ? 600 : 500,
+        color: isSelected ? "var(--text)" : "var(--text-muted)",
+        backgroundColor: isSelected ? "var(--accent-soft)" : "var(--surface-1)",
+        borderColor: isSelected ? "var(--accent)" : "var(--border)",
         cursor: "pointer",
-        transition: "all 140ms ease",
+        transition: "all var(--transition-fast)",
       }}
     >
       <span
@@ -36,19 +35,16 @@ export default function DisciplineChip({ label, isSelected, onClick, count = nul
           height: "7px",
           borderRadius: "50%",
           backgroundColor: color,
-          boxShadow: isSelected ? `0 0 8px ${color}` : "none",
+          flexShrink: 0,
         }}
       />
       <span>{label}</span>
       {count !== null && (
         <span
           style={{
-            fontSize: "10px",
-            fontFamily: "var(--font-mono)",
-            background: "rgba(255, 255, 255, 0.1)",
-            padding: "1px 5px",
-            borderRadius: "999px",
-            opacity: 0.8,
+            fontSize: "11px",
+            color: isSelected ? "var(--accent-hover)" : "var(--text-muted)",
+            opacity: 0.85,
           }}
         >
           {count}

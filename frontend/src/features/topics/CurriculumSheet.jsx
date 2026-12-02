@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { getCatalogNumber, getDisciplineColor } from "../../shared/helpers";
 import { playClickSound } from "../../shared/audio";
+import { IconCheck, IconPin } from "../../shared/Icons";
 
 export default function CurriculumSheet({ topics = [], masteryMap = {} }) {
   const [filterStatus, setFilterStatus] = useState("all"); // "all", "solved", "unsolved"
@@ -191,7 +192,7 @@ export default function CurriculumSheet({ topics = [], masteryMap = {} }) {
                           fontWeight: 700,
                         }}
                       >
-                        ✓
+                        <IconCheck size={12} />
                       </span>
                     ) : hasAttempt ? (
                       <span
@@ -276,7 +277,10 @@ export default function CurriculumSheet({ topics = [], masteryMap = {} }) {
 
                   {/* Hotspots */}
                   <td style={{ padding: "14px", fontFamily: "var(--font-mono)", fontSize: "13px", color: "var(--paper-300)" }}>
-                    📍 {topic.partsCount || topic.parts?.length || 0}
+                    <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                      <IconPin size={13} />
+                      <span>{topic.partsCount || topic.parts?.length || 0}</span>
+                    </span>
                   </td>
 
                   {/* Quiz Best */}
