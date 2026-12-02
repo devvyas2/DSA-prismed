@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { askTutor, streamTutor } from "../../api/tutor";
 import { useLoyalty } from "../../shared/LoyaltyContext";
+import { IconZap } from "../../shared/Icons";
 
 export default function TutorBox({ topicId, partId = null, partName = null, topicName = null }) {
   const [question, setQuestion] = useState("");
@@ -187,8 +188,8 @@ export default function TutorBox({ topicId, partId = null, partName = null, topi
             color: "var(--amber)",
           }}
         >
-          <span style={{ display: "inline-block", animation: "pulse 1.5s infinite" }}>⚡</span>
-          <span>Consulting engineering curriculum tutor...</span>
+          <span style={{ display: "inline-flex" }}><IconZap size={14} /></span>
+          <span>Thinking...</span>
         </div>
       )}
 

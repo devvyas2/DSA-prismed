@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useState, useCallback } from "react";
 import { getDisciplineColor } from "../../shared/helpers";
+import { IconAlert, IconEye, IconHelp, IconRotate, IconSmartphone } from "../../shared/Icons";
 
 export default function ModelViewer({
   modelUrl,
@@ -20,6 +21,7 @@ export default function ModelViewer({
   const [hasError, setHasError] = useState(false);
   const [isRotating, setIsRotating] = useState(autoRotate);
   const [isPlayingAnim, setIsPlayingAnim] = useState(Boolean(animation));
+  const [showHelpPopover, setShowHelpPopover] = useState(false);
   const [explodeValue, setExplodeValue] = useState(0);
 
   const disciplineColor = getDisciplineColor(discipline);
@@ -141,10 +143,10 @@ export default function ModelViewer({
       <div
         style={{
           width: "100%",
-          height: "540px",
-          backgroundColor: "var(--bench-800)",
-          border: "1px solid rgba(244, 237, 225, 0.12)",
-          borderRadius: "var(--radius-panel)",
+          height: "clamp(380px, 68vh, 660px)",
+          backgroundColor: "var(--surface-1)",
+          border: "1px solid var(--border)",
+          borderRadius: "var(--radius)",
           position: "relative",
           overflow: "hidden",
         }}
@@ -212,8 +214,8 @@ export default function ModelViewer({
               gap: "var(--space-3)",
             }}
           >
-            <span style={{ fontSize: "28px" }}>⚠️</span>
-            <span style={{ color: "var(--paper-100)", fontWeight: 600 }}>
+            <IconAlert size={26} style={{ color: "var(--accent)" }} />
+            <span style={{ color: "var(--text)", fontWeight: 600 }}>
               Could not load 3D asset
             </span>
             <button
@@ -266,32 +268,36 @@ export default function ModelViewer({
                 }}
                 aria-label={`Part ${pinNum}: ${part.name}`}
                 style={{
-                  width: isSelected ? "32px" : "28px",
-                  height: isSelected ? "32px" : "28px",
+                  width: isSelected ? "24px" : "20px",
+                  height: isSelected ? "24px" : "20px",
                   borderRadius: "50%",
                   backgroundColor: isHidden
-                    ? "rgba(100, 95, 90, 0.5)"
+                    ? "rgba(100, 116, 139, 0.45)"
                     : isSelected
-                    ? "var(--amber)"
-                    : disciplineColor,
-                  color: isHidden ? "rgba(244, 237, 225, 0.5)" : "var(--bench-900)",
-                  fontFamily: "var(--font-mono)",
+                    ? "var(--accent)"
+                    : "var(--surface-2)",
+                  color: isHidden
+                    ? "var(--text-muted)"
+                    : isSelected
+                    ? "#090d14"
+                    : "var(--text)",
+                  fontFamily: "var(--font-ui)",
                   fontWeight: 700,
-                  fontSize: isSelected ? "13px" : "12px",
+                  fontSize: "11px",
+                  lineHeight: 1,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
                   border: isHidden
-                    ? "1px dashed rgba(244, 237, 225, 0.3)"
-                    : "2px solid var(--paper-100)",
+                    ? "1px dashed var(--border)"
+                    : isSelected
+                    ? "2px solid var(--text)"
+                    : `1.5px solid ${disciplineColor}`,
                   opacity: isHidden ? 0.35 : 1.0,
-                  boxShadow: isSelected
-                    ? `0 0 16px var(--amber), 0 0 24px rgba(232, 163, 61, 0.4)`
-                    : isHidden
-                    ? "none"
-                    : `0 0 10px ${disciplineColor}`,
+                  boxShadow: "var(--shadow-sm)",
+                  zIndex: isSelected ? 6 : 2,
                   cursor: "pointer",
-                  transition: "all var(--transition-fast)",
+                  transition: "transform var(--transition-fast), background-color var(--transition-fast)",
                   transform: "translate(-50%, -50%)",
                 }}
               >
@@ -300,6 +306,51 @@ export default function ModelViewer({
             );
           })}
         </model-viewer>
+
+        {/* Top-Left Help "?" Popover */}
+        <div style={{ position: "absolute", top: "var(--space-3)", left: "var(--space-3)", zIndex: 12 }}>
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setShowHelpPopover((prev) => !prev);
+            }}
+            className="glass-control"
+            title="Controls & shortcuts"
+            aria-label="Viewer controls help"
+            style={{
+              width: "30px",
+              height: "30px",
+              padding: 0,
+              borderRadius: "50%",
+              background: showHelpPopover ? "var(--accent-soft)" : "var(--surface-0)",
+              borderColor: showHelpPopover ? "var(--accent)" : "var(--border)",
+              color: showHelpPopover ? "var(--accent-hover)" : "var(--text-secondary)",
+            }}
+          >
+            <IconHelp size={15} />
+          </button>
+
+          {showHelpPopover && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                marginTop: "var(--space-2)",
+                width: "240px",
+                padding: "var(--space-3)",
+                background: "var(--surface-0)",
+                border: "1px solid var(--border)",
+                borderRadius: "var(--radius)",
+                boxShadow: "var(--shadow-md)",
+                fontSize: "12px",
+                lineHeight: 1.5,
+                color: "var(--text-secondary)",
+              }}
+            >
+              Drag to orbit. Pinch or scroll to zoom. Click or Tab to select a pin. Press Esc to clear selection.
+            </div>
+          )}
+        </div>
 
         {/* Top-Right Quick Controls: Reset, Auto-rotate, Play/Pause (§6.4, §6.5) */}
         <div
@@ -317,14 +368,13 @@ export default function ModelViewer({
             className="glass-control"
             title="Reset camera view"
             style={{
-              padding: "6px 12px",
+              padding: "6px 10px",
               fontSize: "12px",
-              fontFamily: "var(--font-mono)",
-              background: "rgba(20, 17, 15, 0.75)",
-              color: "var(--paper-100)",
+              background: "var(--surface-0)",
+              color: "var(--text)",
             }}
           >
-            ↺ Reset View
+            Reset
           </button>
 
           <button
@@ -332,15 +382,15 @@ export default function ModelViewer({
             className="glass-control"
             title="Toggle turntable auto-rotation"
             style={{
-              padding: "6px 12px",
+              padding: "6px 10px",
               fontSize: "12px",
-              fontFamily: "var(--font-mono)",
-              background: isRotating ? "rgba(232, 163, 61, 0.25)" : "rgba(20, 17, 15, 0.75)",
-              borderColor: isRotating ? "var(--amber)" : "rgba(244, 237, 225, 0.15)",
-              color: isRotating ? "var(--amber)" : "var(--paper-100)",
+              background: isRotating ? "var(--accent-soft)" : "var(--surface-0)",
+              borderColor: isRotating ? "var(--accent)" : "var(--border)",
+              color: isRotating ? "var(--accent-hover)" : "var(--text)",
             }}
           >
-            🔄 Rotate {isRotating ? "ON" : "OFF"}
+            <IconRotate size={13} />
+            <span>{isRotating ? "Auto" : "Paused"}</span>
           </button>
 
           {animation && (
@@ -435,48 +485,29 @@ export default function ModelViewer({
                 gap: "6px",
               }}
             >
-              <span>📱 View in your space (AR)</span>
+              <IconSmartphone size={14} />
+              <span>View in AR</span>
             </button>
           )}
         </div>
       </div>
 
-      {/* Orbit & Key Navigation Caption (§6.5, §6.6) */}
-      <div
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          padding: "0 var(--space-2)",
-          flexWrap: "wrap",
-          gap: "var(--space-2)",
-        }}
-      >
-        <span
-          style={{
-            fontFamily: "var(--font-mono)",
-            fontSize: "12px",
-            color: "var(--paper-500)",
-          }}
-        >
-          Drag to orbit. Pinch/scroll to zoom. Tab/Click to select part. Press Esc to clear.
-        </span>
-
-        {hiddenPartIds.length > 0 && (
+      {hiddenPartIds.length > 0 && (
+        <div style={{ display: "flex", justifyContent: "flex-end" }}>
           <button
             onClick={onShowAllParts}
             className="glass-control"
             style={{
               padding: "4px 10px",
               fontSize: "12px",
-              fontFamily: "var(--font-mono)",
-              color: "var(--amber)",
+              color: "var(--accent-hover)",
             }}
           >
-            👁 Restore Hidden ({hiddenPartIds.length})
+            <IconEye size={13} />
+            <span>Restore Hidden ({hiddenPartIds.length})</span>
           </button>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

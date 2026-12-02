@@ -6,9 +6,9 @@ import MarginNotes from "../features/viewer/MarginNotes";
 import GlassPanel from "../shared/GlassPanel";
 import StateView from "../shared/StateView";
 import { fetchTopicById } from "../api/topics";
-import { getCatalogNumber } from "../shared/helpers";
 import { useLoyalty } from "../shared/LoyaltyContext";
 import { playClickSound } from "../shared/audio";
+import { IconCamera, IconCheck, IconEye, IconEyeOff } from "../shared/Icons";
 
 export default function TopicPage() {
   const { id } = useParams();
@@ -32,9 +32,10 @@ export default function TopicPage() {
       const data = await fetchTopicById(id);
       setTopic(data);
       if (data.parts && data.parts.length > 0) {
-        const firstId = (initialHighlightPart && data.parts.some((p) => p.id === initialHighlightPart))
-          ? initialHighlightPart
-          : data.parts[0].id;
+        const firstId =
+          initialHighlightPart && data.parts.some((p) => p.id === initialHighlightPart)
+            ? initialHighlightPart
+            : data.parts[0].id;
         setSelectedPartId(firstId);
         setInspectedPartIds(new Set([firstId]));
       }
@@ -50,24 +51,27 @@ export default function TopicPage() {
     loadTopic();
   }, [loadTopic]);
 
-  const handleSelectPart = useCallback((partId) => {
-    if (!partId) {
-      setSelectedPartId(null);
-      return;
-    }
-    setSelectedPartId(partId);
-    playClickSound();
-
-    setInspectedPartIds((prev) => {
-      if (!prev.has(partId)) {
-        const next = new Set(prev);
-        next.add(partId);
-        triggerReward("inspect_hotspot", `Inspected component: ${partId}`);
-        return next;
+  const handleSelectPart = useCallback(
+    (partId) => {
+      if (!partId) {
+        setSelectedPartId(null);
+        return;
       }
-      return prev;
-    });
-  }, [triggerReward]);
+      setSelectedPartId(partId);
+      playClickSound();
+
+      setInspectedPartIds((prev) => {
+        if (!prev.has(partId)) {
+          const next = new Set(prev);
+          next.add(partId);
+          triggerReward("inspect_hotspot", `Inspected component: ${partId}`);
+          return next;
+        }
+        return prev;
+      });
+    },
+    [triggerReward]
+  );
 
   const handleToggleVisibility = useCallback((partId) => {
     playClickSound();
@@ -76,13 +80,16 @@ export default function TopicPage() {
     );
   }, []);
 
-  const handleIsolatePart = useCallback((partId) => {
-    if (!topic || !topic.parts) return;
-    playClickSound();
-    const others = topic.parts.filter((p) => p.id !== partId).map((p) => p.id);
-    setHiddenPartIds(others);
-    setSelectedPartId(partId);
-  }, [topic]);
+  const handleIsolatePart = useCallback(
+    (partId) => {
+      if (!topic || !topic.parts) return;
+      playClickSound();
+      const others = topic.parts.filter((p) => p.id !== partId).map((p) => p.id);
+      setHiddenPartIds(others);
+      setSelectedPartId(partId);
+    },
+    [topic]
+  );
 
   const handleShowAllParts = useCallback(() => {
     playClickSound();
@@ -91,120 +98,58 @@ export default function TopicPage() {
 
   const selectedPart = topic?.parts?.find((p) => p.id === selectedPartId) || null;
   const selectedPartIndex = topic?.parts?.findIndex((p) => p.id === selectedPartId);
-  const catalogNum = topic ? getCatalogNumber(topic.id, 0) : "";
-  const totalParts = topic?.parts?.length || 0;
-  const inspectedCount = inspectedPartIds.size;
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
-      <HeaderBar
-        backTo="/"
-        backLabel="Specimens"
-        title={topic?.name}
-        catalogNumber={catalogNum}
-      />
+      <HeaderBar backTo="/" backLabel="Topics" title={topic?.name} />
 
-      <main style={{ maxWidth: "1400px", margin: "0 auto", padding: "24px", width: "100%", flex: 1 }}>
+      <main
+        className="page-enter"
+        style={{ maxWidth: "1400px", margin: "0 auto", padding: "var(--space-5)", width: "100%", flex: 1 }}
+      >
         <StateView
           loading={loading}
           error={error}
           onRetry={loadTopic}
-          emptyMessage="This topic is not on the bench."
-          emptyAction={<Link to="/" style={{ color: "#38BDF8" }}>Return to Bench</Link>}
+          emptyMessage="This topic is not available."
+          emptyAction={<Link to="/" style={{ color: "var(--accent)" }}>Return to Topics</Link>}
         >
           {topic && (
             <>
-              {/* Telemetry & Hotspot Bounty Bar */}
-              <div
-                className="glass-card"
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "14px",
-                  padding: "12px 20px",
-                  marginBottom: "20px",
-                  background: "rgba(15, 23, 42, 0.8)",
-                  borderRadius: "14px",
-                }}
-              >
-                <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
-                  <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-                    <span style={{ fontSize: "14px", fontWeight: 700, color: "#F8FAFC" }}>
-                      📍 Inspection: {inspectedCount} / {totalParts} Hotspots
-                    </span>
-                    <span
-                      className="badge-pill badge-spark"
-                      style={{ fontSize: "11px", padding: "2px 8px" }}
-                    >
-                      +{inspectedCount * 10} ⚡ Earned
-                    </span>
-                  </div>
-
-                  {fromScanner && (
-                    <span
-                      style={{
-                        fontSize: "12px",
-                        color: "#34D399",
-                        background: "rgba(16, 185, 129, 0.12)",
-                        padding: "3px 8px",
-                        borderRadius: "6px",
-                      }}
-                    >
-                      📷 Matched from diagram scan
-                    </span>
-                  )}
+              {fromScanner && (
+                <div style={{ marginBottom: "var(--space-3)" }}>
+                  <span className="badge-pill badge-success">
+                    <IconCamera size={13} />
+                    <span>Matched from diagram scan</span>
+                  </span>
                 </div>
+              )}
 
-                <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                  <Link
-                    to={`/topics/${topic.id}/quiz`}
-                    onClick={playClickSound}
-                    className="glass-control glass-btn-primary"
-                    style={{ padding: "8px 16px", fontSize: "13px", borderRadius: "8px" }}
-                  >
-                    🎯 Take Knowledge Quiz (+50 ⚡)
-                  </Link>
-                </div>
-              </div>
-
-              <div
-                style={{
-                  display: "grid",
-                  gridTemplateColumns: "1.25fr 0.75fr",
-                  gap: "24px",
-                  alignItems: "start",
-                }}
-              >
-                {/* Left Column: 3D Viewer & Part Hierarchy List */}
-                <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+              <div className="topic-detail-grid">
+                {/* Left Column: Larger 3D Viewer & Part List */}
+                <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
                   {topic.status === "not_in_demo" ? (
                     <GlassPanel
                       style={{
-                        padding: "32px",
-                        minHeight: "440px",
+                        padding: "var(--space-6)",
+                        minHeight: "420px",
                         display: "flex",
                         flexDirection: "column",
                         alignItems: "center",
                         justifyContent: "center",
                         textAlign: "center",
-                        gap: "16px",
-                        border: "1px dashed rgba(244, 63, 94, 0.35)",
+                        gap: "var(--space-3)",
                       }}
                     >
-                      <div style={{ fontSize: "36px", color: "var(--coral)" }}>⊗</div>
-                      <h3 style={{ fontSize: "20px", color: "var(--paper-100)", margin: 0 }}>
-                        Specimen Excluded From Demo
+                      <h3 style={{ fontSize: "18px", color: "var(--text)", margin: 0 }}>
+                        3D Preview Unavailable
                       </h3>
-                      <p style={{ color: "var(--paper-400)", fontSize: "14px", maxWidth: "440px", lineHeight: 1.5, margin: 0 }}>
-                        This model was removed per review pending authentic CAD sourcing. The curriculum text, part explanations, and AI Tutor remain accessible.
+                      <p style={{ color: "var(--text-muted)", fontSize: "14px", maxWidth: "420px", margin: 0 }}>
+                        The part explanations and AI Tutor remain available on the right.
                       </p>
-                      <div style={{ marginTop: "12px" }}>
-                        <Link to="/" style={{ color: "#38BDF8", fontSize: "14px" }}>
-                          ← Return to Bench
-                        </Link>
-                      </div>
+                      <Link to="/" style={{ color: "var(--accent)", fontSize: "14px" }}>
+                        Return to Topics
+                      </Link>
                     </GlassPanel>
                   ) : (
                     <ModelViewer
@@ -222,13 +167,11 @@ export default function TopicPage() {
                     />
                   )}
 
-                  {/* Component Hierarchy & Interactive Hotspot Checklist */}
+                  {/* Compact Component List */}
                   <div
                     className="glass-surface"
                     style={{
-                      padding: "20px",
-                      borderRadius: "16px",
-                      background: "rgba(15, 23, 42, 0.7)",
+                      padding: "var(--space-4)",
                     }}
                   >
                     <div
@@ -236,20 +179,19 @@ export default function TopicPage() {
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center",
-                        marginBottom: "16px",
+                        marginBottom: "var(--space-3)",
                       }}
                     >
                       <span
                         style={{
-                          fontFamily: "var(--font-mono)",
                           fontSize: "12px",
-                          fontWeight: 700,
-                          color: "var(--paper-400)",
+                          fontWeight: 600,
+                          color: "var(--text-muted)",
                           textTransform: "uppercase",
-                          letterSpacing: "0.5px",
+                          letterSpacing: "0.05em",
                         }}
                       >
-                        Assembly Components & Pins
+                        Components ({inspectedPartIds.size}/{topic.parts.length} inspected)
                       </span>
 
                       {hiddenPartIds.length > 0 && (
@@ -257,17 +199,17 @@ export default function TopicPage() {
                           onClick={handleShowAllParts}
                           className="glass-control"
                           style={{
-                            padding: "3px 10px",
-                            fontSize: "11px",
-                            color: "#38BDF8",
+                            padding: "4px 10px",
+                            fontSize: "12px",
+                            color: "var(--accent-hover)",
                           }}
                         >
-                          Show All Parts
+                          Show All
                         </button>
                       )}
                     </div>
 
-                    <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-2)" }}>
                       {topic.parts.map((p, idx) => {
                         const isSel = p.id === selectedPartId;
                         const isHidden = hiddenPartIds.includes(p.id);
@@ -280,28 +222,27 @@ export default function TopicPage() {
                               display: "flex",
                               alignItems: "center",
                               justifyContent: "space-between",
-                              padding: "8px 14px",
-                              borderRadius: "10px",
+                              padding: "8px 12px",
+                              borderRadius: "var(--radius)",
                               backgroundColor: isSel
-                                ? "rgba(56, 189, 248, 0.15)"
+                                ? "var(--accent-soft)"
                                 : isHidden
-                                ? "rgba(10, 15, 26, 0.4)"
-                                : "rgba(255, 255, 255, 0.03)",
+                                ? "var(--surface-0)"
+                                : "var(--surface-2)",
                               border: isSel
-                                ? "1px solid rgba(56, 189, 248, 0.5)"
-                                : "1px solid rgba(255, 255, 255, 0.06)",
+                                ? "1px solid var(--accent)"
+                                : "1px solid var(--border)",
                               opacity: isHidden ? 0.45 : 1.0,
-                              transition: "all 140ms ease",
+                              transition: "all var(--transition-fast)",
                             }}
                           >
-                            {/* Part Name & Selector */}
                             <button
                               onClick={() => handleSelectPart(p.id)}
                               style={{
                                 background: "none",
                                 border: "none",
-                                color: isSel ? "#38BDF8" : "#F8FAFC",
-                                fontWeight: isSel ? 700 : 500,
+                                color: isSel ? "var(--accent-hover)" : "var(--text)",
+                                fontWeight: isSel ? 600 : 500,
                                 fontSize: "14px",
                                 cursor: "pointer",
                                 display: "flex",
@@ -316,38 +257,36 @@ export default function TopicPage() {
                                   display: "inline-flex",
                                   alignItems: "center",
                                   justifyContent: "center",
-                                  width: "18px",
-                                  height: "18px",
+                                  width: "20px",
+                                  height: "20px",
                                   borderRadius: "50%",
                                   background: isInspected
-                                    ? "rgba(16, 185, 129, 0.2)"
-                                    : "rgba(255, 255, 255, 0.08)",
-                                  color: isInspected ? "#10B981" : "var(--paper-400)",
-                                  fontSize: "10px",
+                                    ? "var(--success-soft)"
+                                    : "rgba(255, 255, 255, 0.06)",
+                                  color: isInspected ? "#34d399" : "var(--text-muted)",
+                                  fontSize: "11px",
                                   fontWeight: 700,
-                                  fontFamily: "var(--font-mono)",
                                 }}
                               >
-                                {isInspected ? "✓" : idx + 1}
+                                {isInspected ? <IconCheck size={12} /> : idx + 1}
                               </span>
                               <span>{p.name}</span>
                             </button>
 
-                            {/* Visibility & Isolate Controls */}
-                            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
                               <button
                                 onClick={() => handleToggleVisibility(p.id)}
                                 title={isHidden ? "Show component" : "Hide component"}
                                 className="glass-control"
                                 style={{
-                                  padding: "3px 8px",
-                                  fontSize: "11px",
-                                  background: "none",
+                                  padding: "4px 8px",
+                                  fontSize: "12px",
+                                  background: "transparent",
                                   border: "none",
-                                  color: isHidden ? "var(--paper-500)" : "var(--paper-300)",
+                                  color: isHidden ? "var(--text-muted)" : "var(--text-secondary)",
                                 }}
                               >
-                                {isHidden ? "🙈 Hidden" : "👁 Visible"}
+                                {isHidden ? <IconEyeOff size={14} /> : <IconEye size={14} />}
                               </button>
 
                               <button
@@ -355,11 +294,10 @@ export default function TopicPage() {
                                 title="Isolate this component"
                                 className="glass-control"
                                 style={{
-                                  padding: "3px 8px",
+                                  padding: "4px 8px",
                                   fontSize: "11px",
-                                  fontFamily: "var(--font-mono)",
-                                  color: isSel ? "#38BDF8" : "var(--paper-400)",
-                                  borderColor: isSel ? "rgba(56, 189, 248, 0.3)" : "rgba(255, 255, 255, 0.08)",
+                                  color: isSel ? "var(--accent-hover)" : "var(--text-muted)",
+                                  borderColor: isSel ? "rgba(245, 158, 11, 0.35)" : "var(--border)",
                                 }}
                               >
                                 Isolate
@@ -372,7 +310,7 @@ export default function TopicPage() {
                   </div>
                 </div>
 
-                {/* Right Column: Margin Notes & AI Tutor */}
+                {/* Right Column: Compact Margin Notes & AI Tutor */}
                 <div>
                   <MarginNotes
                     topicId={topic.id}
