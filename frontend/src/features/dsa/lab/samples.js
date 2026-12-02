@@ -1,0 +1,63 @@
+export const DSA_SAMPLES = [
+  {
+    id: "binary-search",
+    name: "Binary Search",
+    code: `def binary_search(arr, target):
+    lo, hi = 0, len(arr) - 1
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if arr[mid] == target:
+            return mid
+        elif arr[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1
+
+result = binary_search([1, 3, 5, 7, 9, 11], 7)
+`,
+  },
+  {
+    id: "buggy-binary-search",
+    name: "Buggy Binary Search",
+    code: `def binary_search(arr, target):
+    lo, hi = 0, len(arr)
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if arr[mid] == target:
+            return mid
+        elif arr[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1
+
+result = binary_search([1, 3, 5, 7, 9, 11], 100)
+`,
+  },
+  {
+    id: "recursive-fibonacci",
+    name: "Recursive Fibonacci",
+    code: `def fib(n):
+    if n <= 1:
+        return n
+    return fib(n - 1) + fib(n - 2)
+
+result = fib(5)
+`,
+  },
+  {
+    id: "bubble-sort",
+    name: "Bubble Sort",
+    code: `def bubble_sort(arr):
+    n = len(arr)
+    for i in range(n):
+        for j in range(0, n - i - 1):
+            if arr[j] > arr[j + 1]:
+                arr[j], arr[j + 1] = arr[j + 1], arr[j]
+    return arr
+
+result = bubble_sort([64, 34, 25, 12, 22, 11])
+`,
+  },
+];

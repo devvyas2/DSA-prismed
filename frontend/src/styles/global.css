@@ -67,6 +67,35 @@ button {
   }
 }
 
+/* DSA Lab Responsive Layout & Variable Flash */
+.dsa-lab-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .dsa-lab-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@keyframes varFlash {
+  0% { background-color: rgba(245, 158, 11, 0.28); }
+  100% { background-color: transparent; }
+}
+
+.var-flash {
+  animation: varFlash 450ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .var-flash {
+    animation: none !important;
+  }
+}
+
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;

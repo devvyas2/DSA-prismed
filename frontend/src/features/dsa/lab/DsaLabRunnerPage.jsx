@@ -1,0 +1,550 @@
+import React, { useState, useEffect, useMemo } from "react";
+import HeaderBar from "../../../shared/HeaderBar";
+import GlassPanel from "../../../shared/GlassPanel";
+import { IconAlert } from "../../../shared/Icons";
+import { DSA_SAMPLES } from "./samples";
+import { useTrace } from "./useTrace";
+import TraceViewport from "./TraceViewport";
+
+function formatVal(v) {
+  if (v === undefined) return "undefined";
+  if (typeof v === "string") return JSON.stringify(v);
+  return JSON.stringify(v);
+}
+
+export default function DsaLabRunnerPage() {
+  const [sampleId, setSampleId] = useState(DSA_SAMPLES[0].id);
+  const [code, setCode] = useState(DSA_SAMPLES[0].code);
+  const [isEditing, setIsEditing] = useState(true);
+
+  const trace = useTrace();
+  const {
+    steps,
+    index,
+    playing,
+    speed,
+    current,
+    previous,
+    stack,
+    loading,
+    runError,
+    run,
+    next,
+    prev,
+    seek,
+    togglePlay,
+    setSpeed,
+    reset,
+  } = trace;
+
+  const hasTrace = steps.length > 0 && !isEditing;
+
+  // Highlight the line of the PREVIOUS step (since tracer fires before a line runs),
+  // or the crashing line on an error step.
+  const activeLine = useMemo(() => {
+    if (!hasTrace || !current) return null;
+    if (current.event === "error") return current.line || previous?.line || null;
+    return previous?.line || null;
+  }, [hasTrace, current, previous]);
+
+  const codeLines = useMemo(() => code.replace(/\r\n/g, "\n").split("\n"), [code]);
+
+  const handleSelectSample = (id) => {
+    const sample = DSA_SAMPLES.find((s) => s.id === id);
+    if (!sample) return;
+    setSampleId(id);
+    setCode(sample.code);
+    setIsEditing(true);
+    reset();
+  };
+
+  const handleRun = async () => {
+    const result = await run(code);
+    if (result && result.length > 0) {
+      setIsEditing(false);
+    }
+  };
+
+  const handleEditMode = () => {
+    reset();
+    setIsEditing(true);
+  };
+
+  // Keyboard shortcuts: Left / Right arrows, Space (when not inside input/textarea/select)
+  useEffect(() => {
+    const onKeyDown = (e) => {
+      if (!hasTrace) return;
+      const tag = e.target?.tagName?.toLowerCase();
+      if (tag === "textarea" || tag === "input" || tag === "select") return;
+
+      if (e.key === "ArrowRight") {
+        e.preventDefault();
+        next();
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        prev();
+      } else if (e.key === " ") {
+        e.preventDefault();
+        togglePlay();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [hasTrace, next, prev, togglePlay]);
+
+  const varEntries = useMemo(() => {
+    if (!current?.vars) return [];
+    return Object.entries(current.vars);
+  }, [current]);
+
+  const speedLabel = useMemo(() => {
+    const mult = (450 / speed).toFixed(1);
+    return `${mult}x`;
+  }, [speed]);
+
+  return (
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+      <HeaderBar backTo="/dsa" backLabel="DSA Lab" title="Step Player" />
+
+      <main
+        className="page-enter"
+        style={{
+          maxWidth: "1400px",
+          margin: "0 auto",
+          padding: "var(--space-5)",
+          width: "100%",
+          flex: 1,
+          display: "flex",
+          flexDirection: "column",
+          gap: "var(--space-4)",
+        }}
+      >
+        {/* Top Toolbar */}
+        <GlassPanel
+          style={{
+            padding: "var(--space-3) var(--space-4)",
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "var(--space-3)",
+          }}
+        >
+          {/* Left: Sample Picker + Run / Edit */}
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "var(--space-2)" }}>
+            <select
+              value={sampleId}
+              onChange={(e) => handleSelectSample(e.target.value)}
+              aria-label="Choose algorithm sample"
+              style={{
+                padding: "7px 12px",
+                background: "var(--surface-2)",
+                border: "1px solid var(--border)",
+                borderRadius: "var(--radius)",
+                color: "var(--text)",
+                fontSize: "13px",
+                fontFamily: "var(--font-ui)",
+                cursor: "pointer",
+              }}
+            >
+              {DSA_SAMPLES.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              onClick={handleRun}
+              disabled={loading}
+              className="glass-control glass-btn-primary"
+              style={{
+                padding: "7px 16px",
+                fontSize: "13px",
+                opacity: loading ? 0.65 : 1,
+              }}
+            >
+              {loading ? "Loading..." : "Run"}
+            </button>
+
+            {hasTrace && (
+              <button
+                type="button"
+                onClick={handleEditMode}
+                className="glass-control"
+                style={{ padding: "7px 12px", fontSize: "13px" }}
+              >
+                Edit
+              </button>
+            )}
+          </div>
+
+          {/* Center / Right: Playback Controls + Scrubber */}
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "center",
+              gap: "var(--space-2)",
+              flex: "1 1 420px",
+              justifyContent: "flex-end",
+            }}
+          >
+            <button
+              type="button"
+              onClick={prev}
+              disabled={!hasTrace || index === 0}
+              className="glass-control"
+              style={{ padding: "6px 10px", fontSize: "13px", opacity: !hasTrace || index === 0 ? 0.45 : 1 }}
+              title="Step back (Left arrow)"
+            >
+              Back
+            </button>
+
+            <button
+              type="button"
+              onClick={togglePlay}
+              disabled={!hasTrace || steps.length <= 1}
+              className="glass-control glass-btn-spark"
+              style={{ padding: "6px 14px", fontSize: "13px", opacity: !hasTrace || steps.length <= 1 ? 0.45 : 1 }}
+              title="Play / Pause (Space)"
+            >
+              {playing ? "Pause" : "Play"}
+            </button>
+
+            <button
+              type="button"
+              onClick={next}
+              disabled={!hasTrace || index >= steps.length - 1}
+              className="glass-control"
+              style={{
+                padding: "6px 10px",
+                fontSize: "13px",
+                opacity: !hasTrace || index >= steps.length - 1 ? 0.45 : 1,
+              }}
+              title="Step forward (Right arrow)"
+            >
+              Next
+            </button>
+
+            <input
+              type="range"
+              min={0}
+              max={Math.max(0, steps.length - 1)}
+              value={hasTrace ? index : 0}
+              disabled={!hasTrace}
+              onChange={(e) => seek(Number(e.target.value))}
+              aria-label="Step scrubber"
+              style={{
+                flex: "1 1 140px",
+                maxWidth: "240px",
+                accentColor: "var(--accent)",
+                cursor: hasTrace ? "pointer" : "not-allowed",
+              }}
+            />
+
+            <span
+              style={{
+                fontFamily: "var(--font-mono)",
+                fontSize: "12px",
+                color: "var(--text-secondary)",
+                minWidth: "88px",
+                textAlign: "right",
+              }}
+            >
+              {hasTrace ? `Step ${index + 1} / ${steps.length}` : "Step 0 / 0"}
+            </span>
+
+            <label
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: "6px",
+                fontSize: "12px",
+                color: "var(--text-muted)",
+                marginLeft: "var(--space-2)",
+              }}
+            >
+              <span>Speed</span>
+              <input
+                type="range"
+                min={100}
+                max={900}
+                step={50}
+                value={1000 - speed}
+                onChange={(e) => setSpeed(1000 - Number(e.target.value))}
+                aria-label="Playback speed"
+                style={{ width: "72px", accentColor: "var(--accent)", cursor: "pointer" }}
+              />
+              <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", minWidth: "32px" }}>
+                {speedLabel}
+              </span>
+            </label>
+          </div>
+        </GlassPanel>
+
+        {runError && (
+          <GlassPanel
+            style={{
+              padding: "var(--space-3) var(--space-4)",
+              borderLeft: "3px solid var(--danger)",
+              color: "#fca5a5",
+              fontSize: "14px",
+            }}
+          >
+            {runError}
+          </GlassPanel>
+        )}
+
+        {/* Main 2-Column Workspace */}
+        <div className="dsa-lab-grid">
+          {/* Left: Code Panel */}
+          <GlassPanel style={{ padding: "var(--space-4)", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                Python Source
+              </span>
+              {hasTrace && activeLine && (
+                <span style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--accent)" }}>
+                  Line {activeLine}
+                </span>
+              )}
+            </div>
+
+            {!hasTrace ? (
+              <textarea
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                rows={16}
+                spellCheck={false}
+                aria-label="Python code editor"
+                style={{
+                  width: "100%",
+                  padding: "var(--space-3)",
+                  background: "var(--surface-0)",
+                  border: "1px solid var(--border)",
+                  borderRadius: "var(--radius)",
+                  color: "var(--text)",
+                  fontFamily: "var(--font-mono)",
+                  fontSize: "13px",
+                  lineHeight: 1.6,
+                  resize: "vertical",
+                  outline: "none",
+                }}
+              />
+            ) : (
+              <div
+                style={{
+                  background: "var(--surface-0)",
+                  border: "1px solid var(--border)",
+                  borderRadius: "var(--radius)",
+                  padding: "var(--space-2) 0",
+                  overflowX: "auto",
+                  fontFamily: "var(--font-mono)",
+                  fontSize: "13px",
+                  lineHeight: 1.65,
+                }}
+              >
+                {codeLines.map((lineText, idx) => {
+                  const lineNo = idx + 1;
+                  const isActive = lineNo === activeLine;
+                  const isErrLine = isActive && current?.event === "error";
+
+                  return (
+                    <div
+                      key={lineNo}
+                      style={{
+                        display: "flex",
+                        padding: "0 var(--space-3)",
+                        background: isErrLine
+                          ? "var(--danger-soft)"
+                          : isActive
+                          ? "var(--accent-soft)"
+                          : "transparent",
+                        borderLeft: isErrLine
+                          ? "3px solid var(--danger)"
+                          : isActive
+                          ? "3px solid var(--accent)"
+                          : "3px solid transparent",
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: "32px",
+                          flexShrink: 0,
+                          color: isActive ? "var(--accent-hover)" : "var(--text-muted)",
+                          userSelect: "none",
+                          textAlign: "right",
+                          paddingRight: "12px",
+                        }}
+                      >
+                        {lineNo}
+                      </span>
+                      <span style={{ whiteSpace: "pre", color: isActive ? "var(--text)" : "var(--text-secondary)" }}>
+                        {lineText || " "}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </GlassPanel>
+
+          {/* Right: TraceViewport Slot + State Panel */}
+          <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+            <TraceViewport trace={trace} />
+
+            {/* Error Card (shown on error step) */}
+            {hasTrace && current?.event === "error" && (
+              <GlassPanel
+                style={{
+                  padding: "var(--space-4)",
+                  borderLeft: "3px solid var(--danger)",
+                  background: "var(--surface-1)",
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "var(--space-2)",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", color: "#f87171", fontWeight: 700, fontSize: "14px" }}>
+                  <IconAlert size={16} />
+                  <span>{current.etype || "Error"}</span>
+                  {current.line > 0 && (
+                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "12px", fontWeight: 500 }}>
+                      at line {current.line}
+                    </span>
+                  )}
+                </div>
+                <div style={{ fontFamily: "var(--font-mono)", fontSize: "13px", color: "var(--text-secondary)" }}>
+                  {current.msg}
+                </div>
+              </GlassPanel>
+            )}
+
+            {/* State Panel: Variables + Call Stack */}
+            <GlassPanel style={{ padding: "var(--space-4)", display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
+              {/* Variables Table */}
+              <div>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-2)" }}>
+                  <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
+                    Variables
+                  </span>
+                  {hasTrace && current && (
+                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--text-muted)" }}>
+                      {current.func} • {current.event}
+                    </span>
+                  )}
+                </div>
+
+                {!hasTrace ? (
+                  <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: 0 }}>
+                    Click Run to inspect variables at each step.
+                  </p>
+                ) : varEntries.length === 0 ? (
+                  <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: 0 }}>
+                    No local variables in this frame yet.
+                  </p>
+                ) : (
+                  <div
+                    style={{
+                      border: "1px solid var(--border)",
+                      borderRadius: "var(--radius)",
+                      overflow: "hidden",
+                      background: "var(--surface-0)",
+                    }}
+                  >
+                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
+                      <tbody>
+                        {varEntries.map(([name, val]) => {
+                          const serialized = formatVal(val);
+                          const prevSerialized = previous?.vars && name in previous.vars
+                            ? formatVal(previous.vars[name])
+                            : undefined;
+                          const changed = previous !== null && serialized !== prevSerialized;
+
+                          return (
+                            <tr
+                              key={`${name}-${changed ? index : "s"}`}
+                              className={changed ? "var-flash" : ""}
+                              style={{ borderBottom: "1px solid var(--border)" }}
+                            >
+                              <td
+                                style={{
+                                  padding: "8px 12px",
+                                  fontFamily: "var(--font-mono)",
+                                  color: changed ? "var(--accent-hover)" : "var(--text-secondary)",
+                                  fontWeight: changed ? 600 : 500,
+                                  width: "32%",
+                                  verticalAlign: "top",
+                                }}
+                              >
+                                {name}
+                              </td>
+                              <td
+                                style={{
+                                  padding: "8px 12px",
+                                  fontFamily: "var(--font-mono)",
+                                  color: "var(--text)",
+                                  wordBreak: "break-word",
+                                }}
+                              >
+                                {serialized}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              {/* Call Stack */}
+              <div>
+                <div style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "var(--space-2)" }}>
+                  Call Stack
+                </div>
+
+                {!hasTrace || stack.length === 0 ? (
+                  <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: 0 }}>
+                    Stack is empty.
+                  </p>
+                ) : (
+                  <div style={{ display: "flex", flexDirection: "column-reverse", gap: "var(--space-2)" }}>
+                    {stack.map((frame, i) => {
+                      const isTop = i === stack.length - 1;
+                      return (
+                        <div
+                          key={`${frame.func}-${frame.depth}-${i}`}
+                          style={{
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            padding: "8px 12px",
+                            borderRadius: "var(--radius)",
+                            background: isTop ? "var(--surface-2)" : "var(--surface-0)",
+                            border: isTop ? "1px solid rgba(245, 158, 11, 0.35)" : "1px solid var(--border)",
+                            fontFamily: "var(--font-mono)",
+                            fontSize: "12px",
+                          }}
+                        >
+                          <span style={{ color: isTop ? "var(--accent-hover)" : "var(--text-secondary)", fontWeight: isTop ? 600 : 500 }}>
+                            {frame.func}()
+                          </span>
+                          <span style={{ color: "var(--text-muted)" }}>
+                            {frame.returning ? `ret ${formatVal(frame.ret)}` : `line ${frame.line}`}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </GlassPanel>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

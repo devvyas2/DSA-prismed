@@ -51,5 +51,6 @@ export async function runTrace(codeString) {
   const pyodide = await getPyodide();
   pyodide.globals.set("__user_code__", String(codeString ?? ""));
   const rawJson = pyodide.runPython("run_trace(__user_code__)");
-  return JSON.parse(rawJson);
+  const parsed = JSON.parse(rawJson);
+  return parsed.filter((step) => step.line !== 0);
 }
