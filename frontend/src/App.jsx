@@ -8,6 +8,7 @@ import ScanPage from "./pages/ScanPage";
 import ProgressPage from "./pages/ProgressPage";
 import ShowcasePage from "./pages/ShowcasePage";
 import DsaLabPage from "./pages/DsaLabPage";
+import DsaRunPage from "./features/dsa/tracer/DsaRunPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
           <Route path="/" element={<IndexPage />} />
           <Route path="/showcase" element={<ShowcasePage />} />
           <Route path="/dsa" element={<DsaLabPage />} />
+          <Route path="/dsa/run" element={<DsaRunPage />} />
           <Route path="/dsa/*" element={<DsaLabPage />} />
           <Route path="/topics/:id" element={<TopicPage />} />
           <Route path="/topics/:id/quiz" element={<QuizPage />} />
