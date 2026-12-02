@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { playClickSound } from "../shared/audio";
+import { IconBook, IconCamera, IconCpu, IconCube, IconLayers, IconSearch, IconZap } from "../shared/Icons";
 
 export default function CommandPalette({ isOpen, onClose, topics = [] }) {
   const [query, setQuery] = useState("");
@@ -16,13 +17,12 @@ export default function CommandPalette({ isOpen, onClose, topics = [] }) {
     }
   }, [isOpen]);
 
-  // Static quick actions
   const defaultActions = [
-    { id: "act-home", title: "Engineering Workbench (Home)", category: "Navigation", path: "/", icon: "📐" },
-    { id: "act-sheet", title: "Core Engineering Curriculum Sheet", category: "Curriculum", path: "/#sheet", icon: "📑" },
-    { id: "act-showcase", title: "Specimen 3D Turntable Showcase", category: "3D Gallery", path: "/showcase", icon: "💎" },
-    { id: "act-scan", title: "Textbook Diagram Scanner (CV)", category: "Tools", path: "/scan", icon: "📷" },
-    { id: "act-progress", title: "Loyalty Sparks & Engineering Ranks", category: "Account", path: "/progress", icon: "⚡" },
+    { id: "act-home", title: "Topics Workbench (Home)", category: "Navigation", path: "/", Icon: IconLayers },
+    { id: "act-dsa", title: "DSA Lab", category: "Curriculum", path: "/dsa", Icon: IconCpu },
+    { id: "act-showcase", title: "3D Turntable Showcase", category: "3D Gallery", path: "/showcase", Icon: IconCube },
+    { id: "act-scan", title: "Textbook Diagram Scanner", category: "Tools", path: "/scan", Icon: IconCamera },
+    { id: "act-progress", title: "Progress & Ranks", category: "Account", path: "/progress", Icon: IconZap },
   ];
 
   // Map topics to searchable items
@@ -30,9 +30,9 @@ export default function CommandPalette({ isOpen, onClose, topics = [] }) {
     id: `topic-${t.id}`,
     title: t.name,
     category: t.discipline,
-    subtitle: `${t.partsCount || t.parts?.length || 0} Hotspots • ${t.triangleCount || "CAD"} triangles`,
+    subtitle: `${t.partsCount || t.parts?.length || 0} hotspots`,
     path: `/topics/${t.id}`,
-    icon: "🔬",
+    Icon: IconBook,
   }));
 
   const allItems = [...defaultActions, ...topicItems];
@@ -101,11 +101,11 @@ export default function CommandPalette({ isOpen, onClose, topics = [] }) {
         className="glass-card"
         style={{
           width: "90%",
-          maxWidth: "640px",
-          background: "rgba(15, 23, 42, 0.94)",
-          border: "1px solid rgba(56, 189, 248, 0.3)",
-          boxShadow: "0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 30px rgba(56, 189, 248, 0.15)",
-          borderRadius: "16px",
+          maxWidth: "600px",
+          background: "var(--surface-1)",
+          border: "1px solid var(--border)",
+          boxShadow: "var(--shadow-md)",
+          borderRadius: "var(--radius)",
           overflow: "hidden",
         }}
       >
@@ -115,11 +115,11 @@ export default function CommandPalette({ isOpen, onClose, topics = [] }) {
             display: "flex",
             alignItems: "center",
             gap: "12px",
-            padding: "16px 20px",
-            borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+            padding: "14px 18px",
+            borderBottom: "1px solid var(--border)",
           }}
         >
-          <span style={{ fontSize: "18px", color: "var(--neon-blue)" }}>🔍</span>
+          <span style={{ color: "var(--accent)", display: "flex" }}><IconSearch size={17} /></span>
           <input
             ref={inputRef}
             type="text"
@@ -162,6 +162,7 @@ export default function CommandPalette({ isOpen, onClose, topics = [] }) {
           ) : (
             filteredItems.map((item, idx) => {
               const isSelected = idx === selectedIndex;
+              const ItemIcon = item.Icon || IconBook;
               return (
                 <div
                   key={item.id}
@@ -172,27 +173,29 @@ export default function CommandPalette({ isOpen, onClose, topics = [] }) {
                     alignItems: "center",
                     justifyContent: "space-between",
                     padding: "10px 14px",
-                    borderRadius: "8px",
-                    background: isSelected ? "rgba(56, 189, 248, 0.12)" : "transparent",
-                    border: isSelected ? "1px solid rgba(56, 189, 248, 0.25)" : "1px solid transparent",
+                    borderRadius: "var(--radius)",
+                    background: isSelected ? "var(--accent-soft)" : "transparent",
+                    border: isSelected ? "1px solid rgba(245, 158, 11, 0.28)" : "1px solid transparent",
                     cursor: "pointer",
                     transition: "all 120ms ease",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                    <span style={{ fontSize: "18px" }}>{item.icon}</span>
+                    <span style={{ color: isSelected ? "var(--accent)" : "var(--text-muted)", display: "flex" }}>
+                      <ItemIcon size={16} />
+                    </span>
                     <div>
                       <div
                         style={{
                           fontSize: "14px",
                           fontWeight: 600,
-                          color: isSelected ? "#38BDF8" : "#F8FAFC",
+                          color: isSelected ? "var(--accent-hover)" : "var(--text)",
                         }}
                       >
                         {item.title}
                       </div>
                       {item.subtitle && (
-                        <div style={{ fontSize: "12px", color: "var(--paper-400)", fontFamily: "var(--font-mono)" }}>
+                        <div style={{ fontSize: "12px", color: "var(--text-muted)" }}>
                           {item.subtitle}
                         </div>
                       )}

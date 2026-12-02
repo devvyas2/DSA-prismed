@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import GlassPanel from "./GlassPanel";
 import { fetchTopics } from "../api/topics";
+import { IconX } from "./Icons";
 
 export default function AboutSheet({ isOpen, onClose }) {
   const [topics, setTopics] = useState([]);
@@ -153,7 +154,7 @@ export default function AboutSheet({ isOpen, onClose }) {
               }}
               aria-label="Close About Sheet"
             >
-              ✕
+              <IconX size={16} />
             </button>
           </div>
 

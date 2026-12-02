@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import confetti from "canvas-confetti";
 import { fetchLoyaltyStatus, logLoyaltyAction } from "../api/progress";
 import { isAudioEnabled, setAudioEnabled, playSparkSound, playSuccessSound } from "./audio";
+import { IconZap } from "./Icons";
 
 const LoyaltyContext = createContext(null);
 
@@ -13,7 +14,7 @@ export function LoyaltyProvider({ children }) {
     tier: {
       rankIndex: 1,
       title: "Apprentice Drafter",
-      badge: "📐",
+      badge: "",
       minSparks: 0,
       nextSparks: 150,
       progressPercent: 33.3,
@@ -66,7 +67,7 @@ export function LoyaltyProvider({ children }) {
               origin: { y: 0.6 },
               colors: ["#38BDF8", "#F59E0B", "#10B981", "#8B5CF6"],
             });
-            showToast(`🎉 Promoted to ${res.newTier}!`);
+            showToast(`Promoted to ${res.newTier}!`);
           }
 
           loadLoyalty();
@@ -120,28 +121,30 @@ export function LoyaltyProvider({ children }) {
               display: "flex",
               alignItems: "center",
               gap: "10px",
-              padding: "10px 18px",
-              background: "rgba(15, 23, 42, 0.92)",
-              borderColor: "rgba(245, 158, 11, 0.4)",
-              boxShadow: "0 10px 25px -5px rgba(0, 0, 0, 0.7), 0 0 20px rgba(245, 158, 11, 0.25)",
-              color: "#F8FAFC",
+              padding: "10px 16px",
+              background: "var(--surface-1)",
+              borderColor: "rgba(245, 158, 11, 0.35)",
+              boxShadow: "var(--shadow-md)",
+              color: "var(--text)",
               fontSize: "14px",
               fontWeight: 600,
-              animation: "pulseGlow 2s ease-out",
             }}
           >
             {t.sparks && (
               <span
                 style={{
-                  background: "linear-gradient(135deg, #F59E0B, #EF4444)",
-                  color: "#FFF",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "4px",
+                  background: "var(--accent)",
+                  color: "#090d14",
                   padding: "2px 8px",
-                  borderRadius: "999px",
+                  borderRadius: "var(--radius-pill)",
                   fontSize: "12px",
-                  fontFamily: "var(--font-mono)",
+                  fontWeight: 700,
                 }}
               >
-                +{t.sparks} ⚡
+                +{t.sparks} <IconZap size={12} />
               </span>
             )}
             <span>{t.message}</span>
