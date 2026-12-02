@@ -3,10 +3,23 @@ import { runTrace } from "../tracer/runTrace";
 
 function deriveStack(steps, index) {
   if (!steps.length || index < 0) return [];
-  const frames = [];
   const limit = Math.min(index, steps.length - 1);
+  const currentStep = steps[limit];
 
-  for (let i = 0; i <= limit; i += 1) {
+  // If currently on an error step, unwind returns fired after the crash;
+  // derive the stack as of the last executed call/line step before the error.
+  let effectiveLimit = limit;
+  if (currentStep?.event === "error") {
+    for (let j = limit - 1; j >= 0; j -= 1) {
+      if (steps[j].event === "line" || steps[j].event === "call") {
+        effectiveLimit = j;
+        break;
+      }
+    }
+  }
+
+  const frames = [];
+  for (let i = 0; i <= effectiveLimit; i += 1) {
     const s = steps[i];
     if (s.event === "call") {
       frames.push({
@@ -20,7 +33,7 @@ function deriveStack(steps, index) {
       top.line = s.line;
       top.vars = s.vars || {};
     } else if (s.event === "return" && frames.length > 0) {
-      if (i < limit) {
+      if (i < effectiveLimit) {
         frames.pop();
       } else {
         frames[frames.length - 1] = {
@@ -30,6 +43,15 @@ function deriveStack(steps, index) {
         };
       }
     }
+  }
+
+  if (currentStep?.event === "error" && frames.length > 0) {
+    frames[frames.length - 1] = {
+      ...frames[frames.length - 1],
+      line: currentStep.line || frames[frames.length - 1].line,
+      vars: currentStep.vars || frames[frames.length - 1].vars,
+      errored: true,
+    };
   }
   return frames;
 }
