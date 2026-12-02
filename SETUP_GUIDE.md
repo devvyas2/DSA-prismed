@@ -60,13 +60,13 @@ cd prism-ed
 1. Create your environment configuration file from the provided template:
    ```bash
    # On Windows (PowerShell):
-   Copy-Item .env.example app/.env
+   Copy-Item backend/.env.example backend/app/.env
 
    # On macOS / Linux:
-   cp .env.example app/.env
+   cp backend/.env.example backend/app/.env
    ```
 
-2. Open `app/.env` (or `.env` in the root folder) in your code editor and fill in your keys:
+2. Open `backend/app/.env` (or `backend/.env`) in your code editor and fill in your keys:
 
    ```ini
    ENVIRONMENT=development
@@ -90,6 +90,10 @@ cd prism-ed
 ---
 
 ## 5. Backend Setup (FastAPI & Python)
+
+```bash
+cd backend
+```
 
 ### Step 5.1: Create a Virtual Environment (Recommended)
 
@@ -130,7 +134,7 @@ Open a **new terminal window** (keep the backend server running in the first ter
 ### Step 6.1: Install Node Dependencies
 
 ```bash
-cd prism-ed
+cd frontend
 npm install
 ```
 
@@ -158,12 +162,14 @@ To verify that your environment, 3D model assets, and AI pipelines are configure
 
 ### A. Run Content & Schema Validator
 ```bash
+cd backend
 python scripts/validate_content.py
 ```
 *Expected output:* `Content validation completed successfully! [ALL 22 TOPICS GREEN]`
 
 ### B. Run Pytest Test Suite
 ```bash
+cd backend
 python -m pytest tests/
 ```
 *Expected output:* `22 passed in ~2.5s (100% passing)`

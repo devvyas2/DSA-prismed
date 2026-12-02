@@ -5,6 +5,8 @@ from fastapi.testclient import TestClient
 from app.main import app
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+REPO_ROOT = BASE_DIR.parent
+PUBLIC_DIR = (REPO_ROOT / "frontend" / "public") if (REPO_ROOT / "frontend" / "public").exists() else (BASE_DIR / "public")
 
 @pytest.fixture(scope="module")
 def client():
@@ -40,9 +42,9 @@ def test_all_22_topics_content_schema_and_models(client):
         # 3. modelUrl exists on disk and is under 8 MB (for ready topics)
         if detail.get("status") == "ready":
             model_url = detail["modelUrl"].lstrip("/\\")
-            model_file = BASE_DIR / "public" / model_url
+            model_file = PUBLIC_DIR / model_url
             if not model_file.exists():
-                model_file = BASE_DIR / "public" / "models" / topic_id / Path(detail["modelUrl"]).name
+                model_file = PUBLIC_DIR / "models" / topic_id / Path(detail["modelUrl"]).name
             assert model_file.exists(), f"Model file missing for topic '{topic_id}' at {model_file}"
 
             file_size = model_file.stat().st_size
@@ -67,5 +69,5 @@ def test_all_22_topics_content_schema_and_models(client):
         assert len(part_ids) == len(set(part_ids)), f"Duplicate part IDs in '{topic_id}': {part_ids}"
 
         # 6. license.txt exists in model folder
-        lic_file = BASE_DIR / "public" / "models" / topic_id / "license.txt"
+        lic_file = PUBLIC_DIR / "models" / topic_id / "license.txt"
         assert lic_file.exists(), f"Missing license.txt for topic '{topic_id}'"

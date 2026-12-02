@@ -3,14 +3,14 @@
 # Stage 1: Build Frontend
 FROM node:20-alpine AS frontend-builder
 WORKDIR /build
-COPY package.json package-lock.json ./
+COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
-COPY . .
+COPY frontend/ .
 RUN npm run build
 
 # Stage 2: Python Backend Runtime
 FROM python:3.11-slim
-WORKDIR /app
+WORKDIR /app/backend
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -26,16 +26,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt .
+COPY backend/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copy backend app, data, scripts, public models
-COPY app/ app/
-COPY scripts/ scripts/
-COPY public/ public/
-
-# Copy built frontend assets
-COPY --from=frontend-builder /build/dist dist/
+# Copy backend app, scripts, and frontend public models + built dist
+COPY backend/app/ app/
+COPY backend/scripts/ scripts/
+COPY frontend/public/ /app/frontend/public/
+COPY --from=frontend-builder /build/dist /app/frontend/dist/
 
 # Run startup content validation
 RUN python scripts/validate_content.py

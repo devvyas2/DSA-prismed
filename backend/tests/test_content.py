@@ -4,6 +4,8 @@ from pathlib import Path
 import pytest
 
 BASE_DIR = Path(__file__).resolve().parent.parent
+REPO_ROOT = BASE_DIR.parent
+PUBLIC_DIR = (REPO_ROOT / "frontend" / "public") if (REPO_ROOT / "frontend" / "public").exists() else (BASE_DIR / "public")
 
 def test_topics_json_validity():
     topics_file = BASE_DIR / "app" / "data" / "topics.json"
@@ -15,7 +17,7 @@ def test_topics_json_validity():
     topics = data.get("topics", [])
     assert len(topics) >= 22, f"Expected at least 22 topics, found {len(topics)}"
 
-    models_dir = BASE_DIR / "public" / "models"
+    models_dir = PUBLIC_DIR / "models"
 
     for t in topics:
         assert "id" in t and t["id"], "Topic must have a non-empty id"

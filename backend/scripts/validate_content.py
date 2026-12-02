@@ -8,8 +8,10 @@ import sys
 import json
 from pathlib import Path
 
-# Add project root to sys.path
+# Add backend root to sys.path
 BASE_DIR = Path(__file__).resolve().parent.parent
+REPO_ROOT = BASE_DIR.parent
+PUBLIC_DIR = (REPO_ROOT / "frontend" / "public") if (REPO_ROOT / "frontend" / "public").exists() else (BASE_DIR / "public")
 sys.path.insert(0, str(BASE_DIR))
 
 from app.schemas.topic import TopicDetail
@@ -18,7 +20,7 @@ from app.schemas.quiz import QuizQuestion
 def validate_all_content():
     topics_path = BASE_DIR / "app" / "data" / "topics.json"
     quiz_path = BASE_DIR / "app" / "data" / "quiz.json"
-    models_dir = BASE_DIR / "public" / "models"
+    models_dir = PUBLIC_DIR / "models"
 
     print(f"Checking {topics_path}...")
     if not topics_path.exists():
@@ -65,7 +67,7 @@ def validate_all_content():
         # Rule (§1 & §9): For ready topics, modelUrl exists on disk and is under 8 MB
         if topic.status == "ready":
             clean_model_rel = topic.modelUrl.lstrip("/\\")
-            model_file = BASE_DIR / "public" / clean_model_rel
+            model_file = PUBLIC_DIR / clean_model_rel
             if not model_file.exists():
                 # Try models_dir / topic.id / filename
                 alt_model_file = models_dir / topic.id / Path(topic.modelUrl).name

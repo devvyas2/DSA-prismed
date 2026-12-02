@@ -1,10 +1,13 @@
 # Environment and Secrets (STRICT - NEVER COMMIT)
 .env
 .env.*
-app/.env
-app/.env.*
+backend/.env
+backend/.env.*
+backend/app/.env
+backend/app/.env.*
 !.env.example
-!app/.env.example
+!backend/.env.example
+!backend/app/.env.example
 *.key
 *.pem
 secrets/
