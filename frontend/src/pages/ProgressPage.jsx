@@ -7,6 +7,7 @@ import { fetchTopics } from "../api/topics";
 import { useLoyalty } from "../shared/LoyaltyContext";
 import { getDisciplineColor, getCatalogNumber } from "../shared/helpers";
 import { playClickSound } from "../shared/audio";
+import { IconAward, IconBook, IconCamera, IconCheck, IconFlame, IconPin, IconTarget, IconZap } from "../shared/Icons";
 
 export default function ProgressPage() {
   const [summary, setSummary] = useState(null);
@@ -149,7 +150,7 @@ export default function ProgressPage() {
                 className="badge-pill badge-streak"
                 style={{ fontSize: "13px", padding: "6px 14px", borderRadius: "10px" }}
               >
-                <span className="flame-anim" style={{ fontSize: "16px" }}>🔥</span>
+                <IconFlame size={15} style={{ color: "var(--accent)" }} />
                 <span>
                   <strong>{loyalty.streak} Day Streak</strong> (Best: {loyalty.longestStreak}d)
                 </span>
@@ -164,9 +165,19 @@ export default function ProgressPage() {
                   background: loyalty.dailyTargetCompleted ? "rgba(16, 185, 129, 0.15)" : "rgba(255, 255, 255, 0.05)",
                   border: loyalty.dailyTargetCompleted ? "1px solid rgba(16, 185, 129, 0.4)" : "1px solid rgba(255, 255, 255, 0.1)",
                   color: loyalty.dailyTargetCompleted ? "#34D399" : "var(--paper-400)",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
                 }}
               >
-                {loyalty.dailyTargetCompleted ? "✓ Daily Goal Done" : "Target: Pass 1 Quiz"}
+                {loyalty.dailyTargetCompleted ? (
+                  <>
+                    <IconCheck size={13} />
+                    <span>Daily Goal Done</span>
+                  </>
+                ) : (
+                  "Target: Pass 1 Quiz"
+                )}
               </div>
             </div>
           </div>
@@ -182,13 +193,14 @@ export default function ProgressPage() {
                 marginBottom: "6px",
               }}
             >
-              <span style={{ color: "#FBBF24", fontWeight: 700 }}>
-                ⚡ {loyalty.sparks} Sparks
+              <span style={{ color: "#FBBF24", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                <IconZap size={13} />
+                <span>{loyalty.sparks} XP</span>
               </span>
               <span style={{ color: "var(--paper-400)" }}>
                 {tier.nextSparks
-                  ? `${tier.nextSparks - loyalty.sparks} Sparks to next tier (${tier.progressPercent}%)`
-                  : "Maximum Rank Achieved 👑"}
+                  ? `${tier.nextSparks - loyalty.sparks} XP to next tier (${tier.progressPercent}%)`
+                  : "Maximum Rank Achieved"}
               </span>
             </div>
 
@@ -221,11 +233,11 @@ export default function ProgressPage() {
             }}
           >
             {[
-              { label: "Specimens Mastered", value: `${solvedCount} / ${totalTopics || 22}`, icon: "🎯", color: "#10B981" },
-              { label: "Hotspots Inspected", value: loyalty.hotspotsInspected || 0, icon: "📍", color: "#38BDF8" },
-              { label: "AI Tutor Inquiries", value: loyalty.tutorQueries || 0, icon: "🧠", color: "#8B5CF6" },
-              { label: "CV Scans Matched", value: loyalty.scannerMatches || 0, icon: "📷", color: "#F59E0B" },
-              { label: "Total Quiz Runs", value: summary?.totalAttempts || 0, icon: "📑", color: "var(--paper-300)" },
+              { label: "Specimens Mastered", value: `${solvedCount} / ${totalTopics || 22}`, icon: <IconTarget size={16} />, color: "#10B981" },
+              { label: "Hotspots Inspected", value: loyalty.hotspotsInspected || 0, icon: <IconPin size={16} />, color: "#38BDF8" },
+              { label: "AI Tutor Inquiries", value: loyalty.tutorQueries || 0, icon: <IconZap size={16} />, color: "#8B5CF6" },
+              { label: "CV Scans Matched", value: loyalty.scannerMatches || 0, icon: <IconCamera size={16} />, color: "#F59E0B" },
+              { label: "Total Quiz Runs", value: summary?.totalAttempts || 0, icon: <IconBook size={16} />, color: "var(--paper-300)" },
             ].map((stat, idx) => (
               <div
                 key={idx}
@@ -347,8 +359,9 @@ export default function ProgressPage() {
               <h3 style={{ fontSize: "15px", fontWeight: 700, color: "#F8FAFC", margin: 0 }}>
                 Badges & Credentials ({loyalty.badges?.filter((b) => b.isUnlocked).length || 1}/8)
               </h3>
-              <span style={{ fontSize: "11px", fontFamily: "var(--font-mono)", color: "var(--neon-blue)" }}>
-                ⚡ Auto-Unlock
+              <span style={{ fontSize: "11px", color: "var(--accent)", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                <IconZap size={12} />
+                <span>Auto-Unlock</span>
               </span>
             </div>
 
@@ -377,7 +390,9 @@ export default function ProgressPage() {
                     gap: "8px",
                   }}
                 >
-                  <span style={{ fontSize: "18px" }}>{b.icon}</span>
+                  <span style={{ color: b.isUnlocked ? "#34D399" : "var(--text-muted)", display: "flex" }}>
+                    <IconAward size={16} />
+                  </span>
                   <div style={{ overflow: "hidden" }}>
                     <div
                       style={{
@@ -392,7 +407,7 @@ export default function ProgressPage() {
                       {b.title}
                     </div>
                     <div style={{ fontSize: "9px", fontFamily: "var(--font-mono)", color: b.isUnlocked ? "#10B981" : "var(--paper-500)" }}>
-                      {b.isUnlocked ? "EARNED ✓" : "LOCKED"}
+                      {b.isUnlocked ? "EARNED" : "LOCKED"}
                     </div>
                   </div>
                 </div>

@@ -7,6 +7,7 @@ import { submitQuizAnswers, generateAiQuiz } from "../../api/quiz";
 import { recordQuizAttempt } from "../../api/progress";
 import { useLoyalty } from "../../shared/LoyaltyContext";
 import { playClickSound, playSuccessSound } from "../../shared/audio";
+import { IconCheck, IconSparkles, IconX } from "../../shared/Icons";
 
 export default function QuizRunner({ topicId, topicName, initialQuestions = [], isAiGenerated = false }) {
   const [questions, setQuestions] = useState(initialQuestions);
@@ -62,7 +63,7 @@ export default function QuizRunner({ topicId, topicName, initialQuestions = [], 
               origin: { y: 0.6 },
               colors: ["#10B981", "#38BDF8", "#F59E0B"],
             });
-            showToast(`Assessment Passed! +50 Sparks ⚡`, 50);
+            showToast("Assessment Passed! +50 XP", 50);
           }
         } catch (eProgress) {
           console.warn("Could not save progress:", eProgress);
@@ -122,24 +123,28 @@ export default function QuizRunner({ topicId, topicName, initialQuestions = [], 
             {result.feedback.map((item, idx) => (
               <GlassPanel
                 key={idx}
+                className={item.isCorrect ? "quiz-correct-pop" : ""}
                 style={{
-                  borderLeft: item.isCorrect ? "3px solid var(--moss)" : "3px solid var(--coral)",
+                  borderLeft: item.isCorrect ? "3px solid var(--success)" : "3px solid var(--danger)",
                   padding: "var(--space-4) var(--space-5)",
                 }}
               >
                 <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "var(--space-2)" }}>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--paper-500)" }}>
+                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "12px", color: "var(--text-muted)" }}>
                     Question {idx + 1}
                   </span>
                   <span
                     style={{
-                      fontFamily: "var(--font-mono)",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "4px",
                       fontSize: "12px",
                       fontWeight: 600,
-                      color: item.isCorrect ? "var(--moss)" : "var(--coral)",
+                      color: item.isCorrect ? "var(--success)" : "var(--danger)",
                     }}
                   >
-                    {item.isCorrect ? "✓ Correct" : "✗ Incorrect"}
+                    {item.isCorrect ? <IconCheck size={13} /> : <IconX size={13} />}
+                    <span>{item.isCorrect ? "Correct" : "Incorrect"}</span>
                   </span>
                 </div>
 
@@ -229,7 +234,14 @@ export default function QuizRunner({ topicId, topicName, initialQuestions = [], 
                 color: "var(--violet-soft)",
               }}
             >
-              {isGeneratingAi ? "Generating..." : "✨ Generate AI Quiz"}
+              {isGeneratingAi ? (
+                "Generating..."
+              ) : (
+                <>
+                  <IconSparkles size={13} />
+                  <span>Generate AI Quiz</span>
+                </>
+              )}
             </button>
           )}
         </div>

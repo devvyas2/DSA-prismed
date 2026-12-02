@@ -4,6 +4,7 @@ import GlassPanel from "../../shared/GlassPanel";
 import { matchTextbookPhoto, fetchSupportedMarkers, generate3DFromPhoto } from "../../api/scanner";
 import { useLoyalty } from "../../shared/LoyaltyContext";
 import { playClickSound, playSuccessSound } from "../../shared/audio";
+import { IconBook, IconCamera, IconCpu, IconSparkles, IconUpload, IconZap } from "../../shared/Icons";
 
 export default function ScanUpload() {
   const [activeTab, setActiveTab] = useState("textbook"); // "textbook" or "ai_generate"
@@ -162,7 +163,8 @@ export default function ScanUpload() {
               borderRadius: "8px",
             }}
           >
-            📚 Mapped Textbook Recognition (Primary • OpenCV)
+            <IconBook size={14} />
+            <span>Mapped Textbook Recognition (OpenCV)</span>
           </button>
 
           <button
@@ -183,7 +185,8 @@ export default function ScanUpload() {
               borderRadius: "8px",
             }}
           >
-            🧪 AI Single-Photo to 3D Mesh (Experimental API)
+            <IconCpu size={14} />
+            <span>AI Single-Photo to 3D Mesh</span>
           </button>
         </div>
 
@@ -195,7 +198,7 @@ export default function ScanUpload() {
             paddingRight: "10px",
           }}
         >
-          {activeTab === "textbook" ? "⚡ SIFT + RANSAC Active" : "🧬 Generative Pipeline"}
+          {activeTab === "textbook" ? "SIFT + RANSAC Active" : "Generative Pipeline"}
         </span>
       </div>
 
@@ -208,7 +211,8 @@ export default function ScanUpload() {
               {activeTab === "textbook" ? "Engineering Diagram Scanner" : "AI Single-Image to 3D Synthesizer"}
             </h1>
             <span className="badge-pill badge-spark" style={{ fontSize: "11px", padding: "2px 8px" }}>
-              +35 ⚡ Reward
+              <IconZap size={12} />
+              <span>+35 XP</span>
             </span>
           </div>
 
@@ -263,7 +267,8 @@ export default function ScanUpload() {
             className="glass-control glass-btn-primary"
             style={{ padding: "10px 20px", fontSize: "14px", borderRadius: "10px" }}
           >
-            📷 Snap with Camera
+            <IconCamera size={15} />
+            <span>Snap with Camera</span>
           </button>
 
           <button
@@ -275,7 +280,8 @@ export default function ScanUpload() {
             className="glass-control"
             style={{ padding: "10px 20px", fontSize: "14px", borderRadius: "10px", color: "#F8FAFC" }}
           >
-            📁 Upload Diagram Photo
+            <IconUpload size={15} />
+            <span>Upload Diagram Photo</span>
           </button>
 
           {file && (
@@ -289,7 +295,19 @@ export default function ScanUpload() {
               className="glass-control glass-btn-spark"
               style={{ padding: "10px 24px", fontSize: "14px", borderRadius: "10px" }}
             >
-              {isScanning ? "⏳ Processing..." : activeTab === "textbook" ? "⚡ Scan & Match" : "✨ Synthesize 3D Mesh"}
+              {isScanning ? (
+                "Processing..."
+              ) : activeTab === "textbook" ? (
+                <>
+                  <IconZap size={15} />
+                  <span>Scan & Match</span>
+                </>
+              ) : (
+                <>
+                  <IconSparkles size={15} />
+                  <span>Synthesize 3D Mesh</span>
+                </>
+              )}
             </button>
           )}
         </div>
@@ -605,7 +623,8 @@ export default function ScanUpload() {
                       className="glass-control glass-btn-primary"
                       style={{ padding: "6px 14px", fontSize: "12px", borderRadius: "8px" }}
                     >
-                      ⚡ One-Click Scan
+                      <IconZap size={13} />
+                      <span>One-Click Scan</span>
                     </button>
 
                     <Link

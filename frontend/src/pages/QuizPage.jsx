@@ -42,7 +42,7 @@ export default function QuizPage() {
         title={topic ? `${topic.name} Quiz` : "Assessment"}
       />
 
-      <main style={{ maxWidth: "1360px", margin: "0 auto", padding: "var(--space-6)", width: "100%", flex: 1 }}>
+      <main className="page-enter" style={{ maxWidth: "1360px", margin: "0 auto", padding: "var(--space-6)", width: "100%", flex: 1 }}>
         <StateView
           loading={loading}
           error={error}

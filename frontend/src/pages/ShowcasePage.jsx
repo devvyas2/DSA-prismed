@@ -65,7 +65,7 @@ export default function ShowcasePage() {
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column", background: "var(--bench-900)" }}>
       <HeaderBar />
 
-      <main style={{ maxWidth: "1440px", margin: "0 auto", padding: "var(--space-6)", width: "100%", flex: 1 }}>
+      <main className="page-enter" style={{ maxWidth: "1440px", margin: "0 auto", padding: "var(--space-6)", width: "100%", flex: 1 }}>
         {/* Showcase Hero Banner */}
         <div style={{ marginBottom: "var(--space-6)" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "var(--space-2)" }}>
