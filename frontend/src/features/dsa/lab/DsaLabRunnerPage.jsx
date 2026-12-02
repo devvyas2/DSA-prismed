@@ -48,6 +48,7 @@ export default function DsaLabRunnerPage() {
   }, [hasTrace, current, previous]);
 
   const codeLines = useMemo(() => code.replace(/\r\n/g, "\n").split("\n"), [code]);
+  const activeLineText = activeLine ? codeLines[activeLine - 1] || "" : "";
 
   const handleSelectSample = (id) => {
     const sample = DSA_SAMPLES.find((s) => s.id === id);
@@ -393,7 +394,7 @@ export default function DsaLabRunnerPage() {
 
           {/* Right: TraceViewport Slot + State Panel */}
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-            <TraceViewport trace={trace} />
+            <TraceViewport trace={trace} activeLineText={activeLineText} />
 
             {/* Error Card (shown on error step) */}
             {hasTrace && current?.event === "error" && (
