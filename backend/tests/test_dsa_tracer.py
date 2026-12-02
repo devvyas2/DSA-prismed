@@ -38,8 +38,13 @@ result = binary_search([1, 3, 5, 7, 9, 11], 7)
     assert len(steps) > 0
     assert not any(s["event"] == "error" for s in steps)
 
+    calls = [s for s in steps if s["event"] == "call" and s["func"] == "binary_search"]
+    assert len(calls) == 1
+    assert calls[0]["depth"] == 2
+
     returns = [s for s in steps if s["event"] == "return" and s["func"] == "binary_search"]
     assert len(returns) == 1
+    assert returns[0]["depth"] == 2
     assert returns[0]["ret"] == 3
 
     for s in steps:
@@ -111,4 +116,32 @@ def broken(:
     steps = json.loads(run_trace(code))
     assert len(steps) == 1
     assert steps[0]["event"] == "error"
+    assert steps[0]["etype"] == "SyntaxError"
+    assert isinstance(steps[0]["line"], int)
+    assert isinstance(steps[0]["vars"], dict)
     assert "msg" in steps[0] and len(steps[0]["msg"]) > 0
+
+
+def test_index_error_captures_line_vars_and_etype():
+    code = """
+def buggy_bs(arr, target):
+    lo, hi = 0, len(arr)
+    while lo <= hi:
+        mid = (lo + hi) // 2
+        if arr[mid] == target:
+            return mid
+        elif arr[mid] < target:
+            lo = mid + 1
+        else:
+            hi = mid - 1
+    return -1
+
+buggy_bs([1, 3, 5, 7, 9, 11], 100)
+"""
+    steps = json.loads(run_trace(code))
+    err = steps[-1]
+    assert err["event"] == "error"
+    assert err["etype"] == "IndexError"
+    assert err["line"] == 6
+    assert err["vars"]["mid"] == 6
+    assert "msg" in err and len(err["msg"]) > 0

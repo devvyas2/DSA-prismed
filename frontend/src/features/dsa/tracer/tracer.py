@@ -21,25 +21,27 @@ def snap(v, d=0):
 def run_trace(code_str):
     steps = []
     depth = 0
+    last_exec_step = None
 
     def tracer(frame, event, arg):
-        nonlocal depth
+        nonlocal depth, last_exec_step
         if frame.f_code.co_filename != "<user>":
             return None
         if event in ("call", "line", "return"):
             if len(steps) >= MAX_STEPS:
                 raise RuntimeError("Too many steps - possible infinite loop")
+            if event == "call":
+                depth += 1
             vars_ = {k: snap(v) for k, v in frame.f_locals.items()
                      if not k.startswith("__") and not callable(v)}
             step = {"event": event, "line": frame.f_lineno,
                     "func": frame.f_code.co_name, "depth": depth, "vars": vars_}
             if event == "return":
                 step["ret"] = snap(arg)
-            steps.append(step)
-            if event == "call":
-                depth += 1
-            elif event == "return":
                 depth -= 1
+            elif frame.f_lineno > 0:
+                last_exec_step = step
+            steps.append(step)
         return tracer
 
     g = {"__name__": "__main__"}
@@ -47,7 +49,15 @@ def run_trace(code_str):
     try:
         exec(compile(code_str, "<user>", "exec"), g)
     except Exception as e:
-        steps.append({"event": "error", "msg": str(e)})
+        last_line = last_exec_step["line"] if last_exec_step else (getattr(e, "lineno", None) or 0)
+        last_vars = dict(last_exec_step["vars"]) if last_exec_step else {}
+        steps.append({
+            "event": "error",
+            "line": last_line,
+            "vars": last_vars,
+            "etype": type(e).__name__,
+            "msg": str(e),
+        })
     finally:
         sys.settrace(None)
     return json.dumps(steps)
