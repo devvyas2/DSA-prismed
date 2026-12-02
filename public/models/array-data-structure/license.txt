@@ -1,0 +1,9 @@
+Topic: Contiguous Array & Dynamic Vector Growth
+Origin: PrismEd Spatial Algorithmic Pedagogy Engine
+Source URL: https://github.com/noshitshlok/prism-ed/tree/main/public/models/array-data-structure
+Licence: MIT License
+Author / Copyright: PrismEd Engineering Team
+Commercial Use: Allowed (MIT License)
+Real object or analogue: Interactive 3D contiguous indexed memory hardware blocks and geometric doubling buffer
+Format: glTF 2.0 Binary (.glb)
+

@@ -1,0 +1,9 @@
+Topic: Binary Search Tree & AVL Balancing
+Origin: PrismEd Spatial Algorithmic Pedagogy Engine
+Source URL: https://github.com/noshitshlok/prism-ed/tree/main/public/models/binary-search-tree
+Licence: MIT License
+Author / Copyright: PrismEd Engineering Team
+Commercial Use: Allowed (MIT License)
+Real object or analogue: Interactive 3D spatial node-branch hierarchy with dynamic balancing geometry
+Format: glTF 2.0 Binary (.glb)
+

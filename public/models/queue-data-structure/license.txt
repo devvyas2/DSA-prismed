@@ -1,0 +1,9 @@
+Topic: Circular Ring Queue & FIFO Buffer
+Origin: PrismEd Spatial Algorithmic Pedagogy Engine
+Source URL: https://github.com/noshitshlok/prism-ed/tree/main/public/models/queue-data-structure
+Licence: MIT License
+Author / Copyright: PrismEd Engineering Team
+Commercial Use: Allowed (MIT License)
+Real object or analogue: Interactive 3D toroidal discrete circular buffer memory cells with dual pointers
+Format: glTF 2.0 Binary (.glb)
+

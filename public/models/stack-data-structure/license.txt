@@ -1,0 +1,9 @@
+Topic: Stack Architecture & Call Frame LIFO
+Origin: PrismEd Spatial Algorithmic Pedagogy Engine
+Source URL: https://github.com/noshitshlok/prism-ed/tree/main/public/models/stack-data-structure
+Licence: MIT License
+Author / Copyright: PrismEd Engineering Team
+Commercial Use: Allowed (MIT License)
+Real object or analogue: Interactive 3D vertical execution stack frames and hardware pointer register analogue
+Format: glTF 2.0 Binary (.glb)
+

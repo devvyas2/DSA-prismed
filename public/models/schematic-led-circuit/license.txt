@@ -1,0 +1,8 @@
+Topic: DC LED Circuit Schematic (Single-Mesh Loop)
+Origin: Procedural CAD Synthesis Engine
+Source URL: https://prismed.internal/models/schematic-led-circuit
+Licence: Creative Commons Attribution 4.0 International (CC-BY 4.0)
+Author / Copyright: PrismEd Engineering Laboratory
+Commercial Use: Allowed with attribution
+Real object or analogue: Engineering Schematic Diagram Digital Twin
+Format: glTF 2.0 Binary (.glb)
