@@ -7,6 +7,7 @@ import QuizPage from "./pages/QuizPage";
 import ScanPage from "./pages/ScanPage";
 import ProgressPage from "./pages/ProgressPage";
 import ShowcasePage from "./pages/ShowcasePage";
+import DsaLabPage from "./pages/DsaLabPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 export default function App() {
@@ -16,6 +17,8 @@ export default function App() {
         <Routes>
           <Route path="/" element={<IndexPage />} />
           <Route path="/showcase" element={<ShowcasePage />} />
+          <Route path="/dsa" element={<DsaLabPage />} />
+          <Route path="/dsa/*" element={<DsaLabPage />} />
           <Route path="/topics/:id" element={<TopicPage />} />
           <Route path="/topics/:id/quiz" element={<QuizPage />} />
           <Route path="/scan" element={<ScanPage />} />
