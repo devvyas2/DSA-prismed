@@ -20,7 +20,8 @@ from app.routers import (
     scanner_router,
     progress_router,
     dsa_router,
-    dsa_teacher_router
+    dsa_teacher_router,
+    dsa_practice_router,
 )
 
 @asynccontextmanager
@@ -164,6 +165,7 @@ app.include_router(scanner_router, prefix=v1_prefix)
 app.include_router(progress_router, prefix=v1_prefix)
 app.include_router(dsa_router, prefix=v1_prefix)
 app.include_router(dsa_teacher_router, prefix=v1_prefix)
+app.include_router(dsa_practice_router, prefix=v1_prefix)
 
 # Also mount legacy prefixes for backward compatibility with existing frontend calls
 app.include_router(topics_router)
