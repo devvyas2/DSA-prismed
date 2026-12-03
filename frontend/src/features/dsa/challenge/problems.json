@@ -7,6 +7,12 @@
     "watch": ["lo", "hi"],
     "starterCode": "# Keep the variable names lo and hi so the debugger can track your search window.\ndef binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n",
     "referenceCode": "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n",
+    "bench": {
+      "setup": "arr = list(range(n)); target = -1",
+      "call": "binary_search(arr, target)",
+      "sizes": [16, 64, 256, 1024, 4096, 16384],
+      "worstCaseNote": "Target -1 is absent, forcing the full search depth."
+    },
     "tests": [
       { "args": [[], 5], "expected": -1 },
       { "args": [[4], 4], "expected": 0 },
@@ -25,6 +31,12 @@
     "watch": ["arr"],
     "starterCode": "# Keep the variable name arr so the debugger can track how the list changes.\ndef bubble_sort(arr):\n    arr = list(arr)\n    n = len(arr)\n    for i in range(n):\n        for j in range(0, n - i - 1):\n            if arr[j] > arr[j + 1]:\n                arr[j], arr[j + 1] = arr[j + 1], arr[j]\n    return arr\n",
     "referenceCode": "def bubble_sort(arr):\n    arr = list(arr)\n    n = len(arr)\n    for i in range(n):\n        for j in range(0, n - i - 1):\n            if arr[j] > arr[j + 1]:\n                arr[j], arr[j + 1] = arr[j + 1], arr[j]\n    return arr\n",
+    "bench": {
+      "setup": "arr = list(range(n, 0, -1))",
+      "call": "bubble_sort(arr)",
+      "sizes": [8, 16, 32, 64, 128, 192],
+      "worstCaseNote": "Reverse-sorted input triggers maximum swaps."
+    },
     "tests": [
       { "args": [[]], "expected": [] },
       { "args": [[5]], "expected": [5] },
@@ -43,6 +55,12 @@
     "watch": ["best"],
     "starterCode": "# Keep the variable name best so the debugger can track your running maximum.\ndef find_max(arr):\n    if not arr:\n        return None\n    best = arr[0]\n    for x in arr[1:]:\n        if x > best:\n            best = x\n    return best\n",
     "referenceCode": "def find_max(arr):\n    if not arr:\n        return None\n    best = arr[0]\n    for x in arr[1:]:\n        if x > best:\n            best = x\n    return best\n",
+    "bench": {
+      "setup": "arr = list(range(n))",
+      "call": "find_max(arr)",
+      "sizes": [16, 64, 256, 1024, 4096],
+      "worstCaseNote": "Increasing input updates the running maximum at every step."
+    },
     "tests": [
       { "args": [[]], "expected": null },
       { "args": [[7]], "expected": 7 },
@@ -60,6 +78,12 @@
     "watch": [],
     "starterCode": "# Return the n-th Fibonacci number.\ndef fib(n):\n    if n <= 1:\n        return n\n    return fib(n - 1) + fib(n - 2)\n",
     "referenceCode": "def fib(n):\n    if n <= 1:\n        return n\n    return fib(n - 1) + fib(n - 2)\n",
+    "bench": {
+      "setup": "",
+      "call": "fib(n)",
+      "sizes": [5, 8, 10, 12, 14, 16, 18, 20],
+      "worstCaseNote": "Naive recursion branches into two subproblems per call."
+    },
     "tests": [
       { "args": [0], "expected": 0 },
       { "args": [1], "expected": 1 },
