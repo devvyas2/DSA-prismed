@@ -1,7 +1,13 @@
 import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { collectNodes, detectStructures } from "../frontend/src/features/dsa/scenes/detect.js";
+import {
+    collectNodes,
+    detectStructures,
+    extractGraph,
+    extractGrid,
+    guessGraphRoles,
+} from "../frontend/src/features/dsa/scenes/detect.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, "..");
@@ -97,5 +103,66 @@ if (revCollected.nodes.size !== 4) {
 }
 if (bstCollected.nodes.size !== 6) {
     throw new Error(`Expected 6 BST nodes, got ${bstCollected.nodes.size}`);
+}
+
+const bfsCode = `
+from collections import deque
+graph = {
+    "A": ["B", "C"],
+    "B": ["D", "E"],
+    "C": ["F"],
+    "D": [],
+    "E": ["F"],
+    "F": []
+}
+visited = {"A"}
+q = deque(["A"])
+while q:
+    u = q.popleft()
+    for nb in graph[u]:
+        if nb not in visited:
+            visited.add(nb)
+            q.append(nb)
+`;
+
+const bfsSteps = tracePython(bfsCode);
+const bfsDetected = detectStructures(bfsSteps);
+const bfsGraph = extractGraph(bfsSteps[bfsSteps.length - 1].vars);
+const bfsRoles = guessGraphRoles(bfsSteps, ["graph"]);
+
+console.log("\n=== BFS Graph ===");
+console.log("Detected:", JSON.stringify(bfsDetected));
+console.log("Graph:", bfsGraph);
+console.log("Roles:", bfsRoles);
+
+if (!bfsDetected.some((d) => d.kind === "graph")) {
+    throw new Error("Expected graph structure");
+}
+if (!bfsGraph.directed) {
+    throw new Error("Expected directed=true for asymmetric graph");
+}
+if (bfsRoles.visited !== "visited" || bfsRoles.frontier !== "q" || bfsRoles.current !== "u") {
+    throw new Error("Unexpected guessed graph roles: " + JSON.stringify(bfsRoles));
+}
+
+const dpCode = `
+dp = [[0] * 4 for _ in range(3)]
+for i in range(1, 3):
+    for j in range(1, 4):
+        dp[i][j] = dp[i - 1][j - 1] + 1
+`;
+const dpSteps = tracePython(dpCode);
+const dpDetected = detectStructures(dpSteps);
+const dpGrid = extractGrid(dpSteps[dpSteps.length - 1].vars);
+
+console.log("\n=== DP Grid ===");
+console.log("Detected:", JSON.stringify(dpDetected));
+console.log("Grid:", dpGrid);
+
+if (!dpDetected.some((d) => d.kind === "grid")) {
+    throw new Error("Expected grid structure");
+}
+if (dpGrid.rows !== 3 || dpGrid.cols !== 4 || dpGrid.varName !== "dp") {
+    throw new Error("Unexpected grid dimensions");
 }
 console.log("\nAll detect assertions passed!");
