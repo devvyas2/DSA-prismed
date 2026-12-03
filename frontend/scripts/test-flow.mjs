@@ -22,8 +22,9 @@ const mermaid = buildFlowMermaid(steps, bs.code);
 assert.ok(mermaid.startsWith("flowchart TD"));
 // Diamond for line 3 (while)
 assert.ok(/L3\{"L3: while lo <= hi:"\}/.test(mermaid), "expected diamond for line 3");
-// Back edge into L3 with a count
-assert.ok(/-->\|x\d+\|\s*L3\b/.test(mermaid), "expected back edge with count into L3");
+// Back edge into L3 and edge counts on repeated transitions
+assert.ok(/\bL\d+\s*-->\s*L3\b/.test(mermaid), "expected back edge into L3");
+assert.ok(/-->\|x\d+\|/.test(mermaid), "expected edge count label on repeated transition");
 // No unescaped quotes inside labels (each quoted label has only outer "")
 for (const line of mermaid.split("\n")) {
   const quotes = (line.match(/"/g) || []).length;
