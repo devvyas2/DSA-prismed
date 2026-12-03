@@ -1,4 +1,5 @@
 const ATTEMPTS_KEY = "dsa.attempts";
+const PREDICTIONS_KEY = "dsa.predictions";
 const STUDENT_ID_KEY = "dsa.studentId";
 
 export function getStudentId() {
@@ -37,6 +38,37 @@ export function logAttempt({
     const list = raw ? JSON.parse(raw) : [];
     list.push(event);
     window.localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(list));
+  } catch {
+    // ignore storage quota errors
+  }
+
+  return event;
+}
+
+export function logPrediction({
+  sampleId = null,
+  problemId = null,
+  total = 0,
+  correct = 0,
+  byType = {},
+}) {
+  if (typeof window === "undefined") return null;
+
+  const event = {
+    studentId: getStudentId(),
+    sampleId,
+    problemId,
+    total,
+    correct,
+    byType,
+    ts: Date.now(),
+  };
+
+  try {
+    const raw = window.localStorage.getItem(PREDICTIONS_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    list.push(event);
+    window.localStorage.setItem(PREDICTIONS_KEY, JSON.stringify(list));
   } catch {
     // ignore storage quota errors
   }
