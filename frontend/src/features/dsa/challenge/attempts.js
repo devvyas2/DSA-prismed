@@ -1,0 +1,45 @@
+const ATTEMPTS_KEY = "dsa.attempts";
+const STUDENT_ID_KEY = "dsa.studentId";
+
+export function getStudentId() {
+  if (typeof window === "undefined") return "anon";
+  let id = window.localStorage.getItem(STUDENT_ID_KEY);
+  if (!id) {
+    id = `stu-${Math.random().toString(36).slice(2, 10)}`;
+    window.localStorage.setItem(STUDENT_ID_KEY, id);
+  }
+  return id;
+}
+
+export function logAttempt({
+  problemId,
+  passed,
+  failedTestIndex = null,
+  errorType = null,
+  errorLine = null,
+  hintsUsed = 0,
+}) {
+  if (typeof window === "undefined") return null;
+
+  const event = {
+    studentId: getStudentId(),
+    problemId,
+    passed: Boolean(passed),
+    failedTestIndex,
+    errorType,
+    errorLine,
+    hintsUsed,
+    ts: Date.now(),
+  };
+
+  try {
+    const raw = window.localStorage.getItem(ATTEMPTS_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    list.push(event);
+    window.localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(list));
+  } catch {
+    // ignore storage quota errors
+  }
+
+  return event;
+}

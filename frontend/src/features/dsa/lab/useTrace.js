@@ -125,6 +125,14 @@ export function useTrace() {
     setRunError(null);
   }, []);
 
+  const loadTrace = useCallback((precomputedSteps, initialIndex = 0) => {
+    const list = Array.isArray(precomputedSteps) ? precomputedSteps : [];
+    setPlaying(false);
+    setRunError(null);
+    setSteps(list);
+    setIndex(list.length === 0 ? 0 : Math.max(0, Math.min(initialIndex, list.length - 1)));
+  }, []);
+
   // Playback loop: if trace has an error step, jump to it when playback ends
   useEffect(() => {
     if (!playing || steps.length === 0) return undefined;
@@ -171,5 +179,6 @@ export function useTrace() {
     setPlaying,
     setSpeed,
     reset,
+    loadTrace,
   };
 }
