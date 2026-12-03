@@ -67,12 +67,17 @@ export default function DsaChallengePage() {
       setResults(res);
 
       const firstFail = res.find((r) => r.status !== "pass") || null;
+      const failLine = firstFail?.error?.line || null;
+      const failLineText = failLine
+        ? (String(code || "").split("\n")[failLine - 1] || "").trim().slice(0, 80)
+        : null;
       logAttempt({
         problemId: problem.id,
         passed: !firstFail,
         failedTestIndex: firstFail ? firstFail.index : null,
         errorType: firstFail?.error?.etype || (firstFail?.status === "timeout" ? "Timeout" : null),
-        errorLine: firstFail?.error?.line || null,
+        errorLine: failLine,
+        lineText: failLineText,
         hintsUsed,
       });
 

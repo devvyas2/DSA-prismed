@@ -1,8 +1,10 @@
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import HeaderBar from "../shared/HeaderBar";
 import { playClickSound } from "../shared/audio";
 import { IconBook, IconCpu, IconCube, IconSmartphone, IconTarget, IconZap } from "../shared/Icons";
+import JoinClassModal from "../features/dsa/sync/JoinClassModal";
+import { getClassCode, getClassName } from "../features/dsa/sync/syncEvents";
 
 const DSA_MODULES = [
   {
@@ -48,6 +50,12 @@ const DSA_MODULES = [
 ];
 
 export default function DsaLabPage() {
+  const [joinOpen, setJoinOpen] = useState(false);
+  const [classInfo, setClassInfo] = useState(() => ({
+    code: getClassCode(),
+    name: getClassName(),
+  }));
+
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <HeaderBar />
@@ -81,13 +89,53 @@ export default function DsaLabPage() {
             </span>
           </div>
 
-          <h1 style={{ fontSize: "clamp(24px, 3vw, 32px)", fontWeight: 700, color: "var(--text)", marginBottom: "var(--space-2)" }}>
-            Interactive Algorithm Workbench
-          </h1>
-          <p style={{ fontSize: "15px", color: "var(--text-muted)", maxWidth: "600px", margin: 0 }}>
-            Trace Python execution in real time, debug failing test cases, and inspect arrays and call stacks in 3D.
-          </p>
+          <div
+            style={{
+              display: "flex",
+              flexWrap: "wrap",
+              alignItems: "flex-end",
+              justifyContent: "space-between",
+              gap: "var(--space-4)",
+            }}
+          >
+            <div>
+              <h1 style={{ fontSize: "clamp(24px, 3vw, 32px)", fontWeight: 700, color: "var(--text)", marginBottom: "var(--space-2)" }}>
+                Interactive Algorithm Workbench
+              </h1>
+              <p style={{ fontSize: "15px", color: "var(--text-muted)", maxWidth: "600px", margin: 0 }}>
+                Trace Python execution in real time, debug failing test cases, and inspect arrays and call stacks in 3D.
+              </p>
+            </div>
+
+            <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className={classInfo.code ? "btn btn-secondary" : "btn btn-primary"}
+                onClick={() => {
+                  playClickSound();
+                  setJoinOpen(true);
+                }}
+                style={{ fontSize: "13px" }}
+              >
+                {classInfo.code ? `Class: ${classInfo.name || classInfo.code}` : "Join a class"}
+              </button>
+              <Link
+                to="/dsa/teacher"
+                onClick={playClickSound}
+                className="btn btn-secondary"
+                style={{ fontSize: "13px", textDecoration: "none" }}
+              >
+                Teacher View
+              </Link>
+            </div>
+          </div>
         </section>
+
+        <JoinClassModal
+          isOpen={joinOpen}
+          onClose={() => setJoinOpen(false)}
+          onClassChange={setClassInfo}
+        />
 
         {/* Clean Card Grid */}
         <div
