@@ -4,6 +4,7 @@ from app.routers.quiz import router as quiz_router
 from app.routers.tutor import router as tutor_router
 from app.routers.scanner import router as scanner_router
 from app.routers.progress import router as progress_router
+from app.routers.dsa import router as dsa_router
 
 __all__ = [
     "health_router",
@@ -11,5 +12,6 @@ __all__ = [
     "quiz_router",
     "tutor_router",
     "scanner_router",
-    "progress_router"
+    "progress_router",
+    "dsa_router",
 ]
