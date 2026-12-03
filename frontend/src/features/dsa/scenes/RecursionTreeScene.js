@@ -70,8 +70,10 @@ function computeTreeLayout(nodes, roots) {
   roots.forEach((rid) => assignX(rid));
 
   const leafCount = Math.max(leafCounter, 1);
-  const dx = Math.min(0.068, 0.56 / leafCount);
-  const dy = Math.min(0.068, 0.34 / Math.max(maxDepth, 1));
+  // Keep nodes spaced enough to read, expanding slightly for wide trees
+  const targetWidth = leafCount > 16 ? 1.15 : 0.56;
+  const dx = Math.max(0.016, Math.min(0.072, targetWidth / leafCount));
+  const dy = Math.max(0.036, Math.min(0.072, 0.42 / Math.max(maxDepth, 1)));
   const centerOffset = ((leafCount - 1) / 2) * dx;
 
   const positions = new Map();
@@ -83,7 +85,34 @@ function computeTreeLayout(nodes, roots) {
     positions.set(n.id, new THREE.Vector3(x, y, 0));
   }
 
-  return positions;
+  return { positions, depthMap, maxDepth };
+}
+
+function computeMergedLayout(nodes, depthMap, maxDepth) {
+  // Group unique keys by their shallowest depth for a clean centered DAG
+  const byDepth = new Map();
+  const seenKeys = new Set();
+  for (const n of nodes) {
+    if (seenKeys.has(n.key)) continue;
+    seenKeys.add(n.key);
+    const d = depthMap.get(n.id) ?? 0;
+    if (!byDepth.has(d)) byDepth.set(d, []);
+    byDepth.get(d).push(n.key);
+  }
+
+  const dy = Math.max(0.042, Math.min(0.074, 0.42 / Math.max(maxDepth, 1)));
+  const dx = 0.095;
+  const merged = new Map();
+
+  for (const [d, keys] of byDepth.entries()) {
+    const y = (maxDepth - d) * dy + 0.045;
+    const offset = ((keys.length - 1) / 2) * dx;
+    keys.forEach((key, idx) => {
+      merged.set(key, new THREE.Vector3(idx * dx - offset, y, 0));
+    });
+  }
+
+  return merged;
 }
 
 export function createRecursionTreeScene() {
@@ -98,9 +127,11 @@ export function createRecursionTreeScene() {
   let cachedStepsRef = null;
   let cachedTree = null;
   let treePositions = new Map();
+  let treeDepths = new Map();
   let mergedTargets = new Map();
   let primaryIdByKey = new Map();
   let repeatedKeys = [];
+  let nodeSize = NODE_SIZE;
 
   let nodeMeshes = new Map(); // id -> { mesh, mat, label, fromPos, toPos, currentPos, popStart, moveStart, isActive }
   let edgeLines = new Map(); // childId -> { line, geo, mat, parentId, childId }
@@ -127,20 +158,22 @@ export function createRecursionTreeScene() {
     const cappedRoots = full.roots.filter((rid) => cappedSet.has(rid));
 
     cachedTree = { ...full, nodes: cappedNodes, roots: cappedRoots };
-    treePositions = computeTreeLayout(cappedNodes, cappedRoots);
+    const layout = computeTreeLayout(cappedNodes, cappedRoots);
+    treePositions = layout.positions;
+    treeDepths = layout.depthMap;
+    nodeSize = cappedNodes.length > 24 ? 0.022 : NODE_SIZE;
 
     repeatedKeys = Object.entries(full.keyCounts)
       .filter(([, count]) => count > 1)
       .map(([k]) => k);
 
     primaryIdByKey = new Map();
-    mergedTargets = new Map();
     for (const n of cappedNodes) {
       if (!primaryIdByKey.has(n.key)) {
         primaryIdByKey.set(n.key, n.id);
-        mergedTargets.set(n.key, treePositions.get(n.id).clone());
       }
     }
+    mergedTargets = computeMergedLayout(cappedNodes, layout.depthMap, layout.maxDepth);
 
     clearSceneObjects();
   }
@@ -174,6 +207,16 @@ export function createRecursionTreeScene() {
 
     const visibleNodes = cachedTree.nodes.filter((n) => n.callStep <= stepIndex);
     const visibleSet = new Set(visibleNodes.map((n) => n.id));
+    const isDense = visibleNodes.length > 20;
+
+    // Build active path (active node -> root) so dense trees keep only key labels visible
+    const activePath = new Set();
+    const byId = new Map(cachedTree.nodes.map((n) => [n.id, n]));
+    let curId = activeNodeId;
+    while (curId !== null && curId !== undefined) {
+      activePath.add(curId);
+      curId = byId.get(curId)?.parentId ?? null;
+    }
 
     // Remove nodes no longer visible (when scrubbing backwards)
     for (const [id, item] of nodeMeshes.entries()) {
@@ -208,9 +251,19 @@ export function createRecursionTreeScene() {
         : treePositions.get(n.id);
 
       const isPrimaryForKey = primaryIdByKey.get(n.key) === n.id;
-      const showLabel = !mergeRepeats || isPrimaryForKey;
+      const depth = treeDepths.get(n.id) ?? 0;
+      const showLabel = mergeRepeats
+        ? isPrimaryForKey
+        : !isDense || depth <= 1 || activePath.has(n.id) || isFailed;
       const baseText = formatNodeShort(n);
-      const countBadge = !mergeRepeats && n.occurrence > 1 ? ` x${n.occurrence}` : "";
+      const totalForKey = cachedTree.keyCounts[n.key] || 1;
+      const countBadge = mergeRepeats
+        ? totalForKey > 1
+          ? ` x${totalForKey}`
+          : ""
+        : n.occurrence > 1
+        ? ` x${n.occurrence}`
+        : "";
       const retText = hasReturned ? `=${JSON.stringify(n.ret)}` : "";
       const labelText = `${baseText}${retText}${countBadge}`;
       const borderColor = paletteHex !== null
@@ -221,7 +274,7 @@ export function createRecursionTreeScene() {
 
       let item = nodeMeshes.get(n.id);
       if (!item) {
-        const geo = new RoundedBoxGeometry(NODE_SIZE, NODE_SIZE, NODE_SIZE * 0.75, 2, 0.006);
+        const geo = new RoundedBoxGeometry(nodeSize, nodeSize, nodeSize * 0.75, 2, Math.min(0.006, nodeSize * 0.18));
         const mat = new THREE.MeshStandardMaterial({
           color: colorHex,
           roughness: 0.35,
@@ -238,7 +291,7 @@ export function createRecursionTreeScene() {
           borderColor,
           display: showLabel ? "block" : "none",
         });
-        label.position.set(0, NODE_SIZE * 0.72, 0);
+        label.position.set(0, nodeSize * 0.75, 0);
         mesh.add(label);
         nodesGroup.add(mesh);
 

@@ -404,10 +404,12 @@ export default function TraceViewport({ trace, activeLineText = "", forcedTab = 
         }}
       />
 
-      {/* Cap note for large traces */}
-      {activeTab === "tree" && callTree.totalCalls > MAX_TREE_NODES && (
+      {/* Cap & declutter hint for large trees */}
+      {activeTab === "tree" && (callTree.totalCalls > MAX_TREE_NODES || (callTree.totalCalls > 20 && !mergeRepeats)) && (
         <div style={{ fontSize: "11px", color: "var(--accent-hover)" }}>
-          Showing first {MAX_TREE_NODES} calls
+          {callTree.totalCalls > MAX_TREE_NODES
+            ? `Showing first ${MAX_TREE_NODES} calls (${callTree.totalCalls} total) — click "Merge repeats" to collapse into ${callTree.uniqueSubproblems} unique subproblems.`
+            : "Showing active path labels to keep the tree readable — click \"Merge repeats\" to view all unique subproblems."}
         </div>
       )}
 
