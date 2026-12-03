@@ -123,4 +123,107 @@ result = bubble_sort([64, 34, 25, 12, 22, 11])
       worstCaseNote: "Reverse-sorted input triggers maximum swaps.",
     },
   },
+  {
+    id: "reverse-linked-list",
+    name: "Reverse linked list",
+    code: `class Node:
+    def __init__(self, val, nxt=None):
+        self.val = val
+        self.next = nxt
+
+def reverse_list(head):
+    prev = None
+    curr = head
+    while curr is not None:
+        nxt = curr.next
+        curr.next = prev
+        prev = curr
+        curr = nxt
+    return prev
+
+head = Node(1, Node(2, Node(3, Node(4))))
+rev = reverse_list(head)
+`,
+  },
+  {
+    id: "detect-cycle",
+    name: "Detect cycle (slow/fast)",
+    code: `class Node:
+    def __init__(self, val, nxt=None):
+        self.val = val
+        self.next = nxt
+
+def has_cycle(head):
+    slow = head
+    fast = head
+    while fast is not None and fast.next is not None:
+        slow = slow.next
+        fast = fast.next.next
+        if slow is fast:
+            return True
+    return False
+
+n1 = Node(1)
+n2 = Node(2)
+n3 = Node(3)
+n4 = Node(4)
+n1.next = n2
+n2.next = n3
+n3.next = n4
+n4.next = n2
+found = has_cycle(n1)
+`,
+  },
+  {
+    id: "bst-insert-inorder",
+    name: "BST insert + inorder",
+    code: `class TreeNode:
+    def __init__(self, val):
+        self.val = val
+        self.left = None
+        self.right = None
+
+def insert(root, val):
+    if root is None:
+        return TreeNode(val)
+    if val < root.val:
+        root.left = insert(root.left, val)
+    else:
+        root.right = insert(root.right, val)
+    return root
+
+def inorder(node, order):
+    if node is None:
+        return
+    inorder(node.left, order)
+    order.append(node.val)
+    inorder(node.right, order)
+
+root = None
+for x in [5, 3, 7, 2, 4, 8]:
+    root = insert(root, x)
+order = []
+inorder(root, order)
+`,
+  },
+  {
+    id: "tree-max-depth",
+    name: "Tree max depth (recursive)",
+    code: `class TreeNode:
+    def __init__(self, val, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right
+
+def max_depth(node):
+    if node is None:
+        return 0
+    left_d = max_depth(node.left)
+    right_d = max_depth(node.right)
+    return 1 + max(left_d, right_d)
+
+root = TreeNode(10, TreeNode(5, TreeNode(2), TreeNode(7)), TreeNode(15, None, TreeNode(20)))
+depth = max_depth(root)
+`,
+  },
 ];

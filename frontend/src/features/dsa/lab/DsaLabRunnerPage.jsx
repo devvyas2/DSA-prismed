@@ -510,8 +510,8 @@ export default function DsaLabRunnerPage() {
                 gap: "var(--space-3)",
               }}
             >
-              <TraceViewport trace={trace} forcedTab="tree" title={`Naive (${naiveCallsCount} calls)`} />
-              <TraceViewport trace={memoTrace} forcedTab="tree" title={`Memoized (${memoCallsCount} calls)`} />
+              <TraceViewport trace={trace} forcedTab="calltree" title={`Naive (${naiveCallsCount} calls)`} />
+              <TraceViewport trace={memoTrace} forcedTab="calltree" title={`Memoized (${memoCallsCount} calls)`} />
             </div>
           </GlassPanel>
         )}

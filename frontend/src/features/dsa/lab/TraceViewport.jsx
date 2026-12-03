@@ -4,14 +4,19 @@ import { IconHelp, IconRotate } from "../../../shared/Icons";
 import { createArrayScene, getNumericArrays } from "../scenes/arrayScene";
 import { createStackScene } from "../scenes/stackScene";
 import { createRecursionTreeScene, getRepeatPaletteHex, MAX_TREE_NODES } from "../scenes/RecursionTreeScene";
+import { createLinkedListScene } from "../scenes/LinkedListScene";
+import { createTreeScene } from "../scenes/TreeScene";
+import { collectNodes, detectStructures } from "../scenes/detect";
 import { createThreeHost } from "../scenes/threeHost";
 import { buildCallTree } from "../trace/buildCallTree";
 
-function detectAutoTab(callTree) {
-  if (!callTree || callTree.totalCalls === 0) return "array";
-  if (callTree.maxChildren >= 2) return "tree";
-  // Linear recursion: a function calls another/itself with depth > 1 (at least 2 calls)
-  if (callTree.totalCalls >= 2) return "stack";
+function detectAutoTab(callTree, detectedStructures, hasNumericArrays) {
+  if (detectedStructures?.some((d) => d.kind === "linkedlist")) return "linkedlist";
+  if (detectedStructures?.some((d) => d.kind === "bintree" || d.kind === "tree")) return "tree";
+  if (callTree && callTree.maxChildren >= 2) return "calltree";
+  if (callTree && callTree.totalCalls >= 2) return "stack";
+  if (hasNumericArrays) return "array";
+  if (callTree && callTree.totalCalls >= 1) return "stack";
   return "array";
 }
 
@@ -23,13 +28,19 @@ function formatCallShort(func, vars) {
   return `${func}(${vals.join(", ")})`;
 }
 
+function formatNodeRef(nodesMap, id) {
+  if (id === null || id === undefined) return "None";
+  const n = nodesMap.get(id);
+  return n ? `node ${n.label}` : `node #${id}`;
+}
+
 function summarizeChange(current, previous, activeTab) {
   if (!current) return "Run a sample to view the 3D state.";
   if (current.event === "error") {
     return `${current.etype || "Error"} at line ${current.line}: ${current.msg}`;
   }
 
-  if (activeTab === "tree") {
+  if (activeTab === "calltree") {
     if (current.event === "call" && current.func !== "<module>") {
       return `Call ${formatCallShort(current.func, current.vars)}`;
     }
@@ -39,14 +50,50 @@ function summarizeChange(current, previous, activeTab) {
   }
 
   if (current.event === "return" && current.func !== "<module>") {
-    return `${current.func}() returned ${JSON.stringify(current.ret)}`;
+    const retVal =
+      current.ret && typeof current.ret === "object" && current.ret.__id
+        ? `node ${current.ret.val ?? current.ret.value ?? current.ret.__id}`
+        : JSON.stringify(current.ret);
+    return `${current.func}() returned ${retVal}`;
   }
 
   const curVars = current.vars || {};
   const prevVars = previous?.vars || {};
+  const curCollected = collectNodes(curVars);
+  const prevCollected = collectNodes(prevVars);
   const diffs = [];
 
+  for (const [id, curNode] of curCollected.nodes.entries()) {
+    const prevNode = prevCollected.nodes.get(id);
+    if (!prevNode) continue;
+    for (const attr of ["next", "prev", "left", "right"]) {
+      if (attr in curNode && curNode[attr] !== prevNode[attr]) {
+        diffs.push(
+          `node ${curNode.label}.${attr} now points to ${formatNodeRef(curCollected.nodes, curNode[attr])}`
+        );
+      }
+    }
+  }
+
   for (const [k, val] of Object.entries(curVars)) {
+    const isNodeVal = val && typeof val === "object" && !Array.isArray(val) && typeof val.__id === "number";
+    const prevVal = prevVars[k];
+    const wasNodeVal =
+      prevVal && typeof prevVal === "object" && !Array.isArray(prevVal) && typeof prevVal.__id === "number";
+
+    if (isNodeVal || wasNodeVal) {
+      const curId = isNodeVal ? val.__id : null;
+      const prevId = wasNodeVal ? prevVal.__id : null;
+      if (!(k in prevVars)) {
+        diffs.push(`${k}: ${formatNodeRef(curCollected.nodes, curId)}`);
+      } else if (curId !== prevId) {
+        const fromStr = wasNodeVal ? formatNodeRef(prevCollected.nodes, prevId) : JSON.stringify(prevVal);
+        const toStr = isNodeVal ? formatNodeRef(curCollected.nodes, curId) : JSON.stringify(val);
+        diffs.push(`${k}: ${fromStr} -> ${toStr}`);
+      }
+      continue;
+    }
+
     const curStr = JSON.stringify(val);
     if (!(k in prevVars)) {
       diffs.push(`${k} = ${Array.isArray(val) ? `[${val.length} items]` : curStr}`);
@@ -82,7 +129,39 @@ export default function TraceViewport({ trace, activeLineText = "", forcedTab = 
   const vars = current?.vars;
 
   const callTree = useMemo(() => buildCallTree(steps || []), [steps]);
-  const autoTab = useMemo(() => detectAutoTab(callTree), [callTree]);
+  const detectedStructures = useMemo(() => detectStructures(steps || []), [steps]);
+  const hasAnyNumericArray = useMemo(
+    () => (steps || []).some((s) => getNumericArrays(s?.vars || {}).length > 0),
+    [steps]
+  );
+  const hasStack = useMemo(
+    () => callTree.totalCalls >= 1 || (steps || []).some((s) => (s?.depth || 0) > 1),
+    [callTree.totalCalls, steps]
+  );
+
+  const availableTabs = useMemo(() => {
+    const tabs = [];
+    if (hasAnyNumericArray) tabs.push({ id: "array", label: "Array" });
+    if (hasStack) tabs.push({ id: "stack", label: "Stack" });
+    if (callTree.totalCalls >= 2 || forcedTab === "calltree") {
+      tabs.push({ id: "calltree", label: "Call tree" });
+    }
+    if (detectedStructures.some((d) => d.kind === "linkedlist")) {
+      tabs.push({ id: "linkedlist", label: "Linked list" });
+    }
+    if (detectedStructures.some((d) => d.kind === "bintree" || d.kind === "tree")) {
+      tabs.push({ id: "tree", label: "Tree" });
+    }
+    if (tabs.length === 0) {
+      tabs.push({ id: "array", label: "Array" }, { id: "stack", label: "Stack" });
+    }
+    return tabs;
+  }, [hasAnyNumericArray, hasStack, callTree.totalCalls, forcedTab, detectedStructures]);
+
+  const autoTab = useMemo(
+    () => detectAutoTab(callTree, detectedStructures, hasAnyNumericArray),
+    [callTree, detectedStructures, hasAnyNumericArray]
+  );
   const [activeTab, setActiveTab] = useState(forcedTab || "array");
   const [selectedArrayName, setSelectedArrayName] = useState("");
   const [mergeRepeats, setMergeRepeats] = useState(false);
@@ -154,8 +233,12 @@ export default function TraceViewport({ trace, activeLineText = "", forcedTab = 
     }
 
     const ctrl =
-      activeTab === "tree"
+      activeTab === "calltree"
         ? createRecursionTreeScene()
+        : activeTab === "linkedlist"
+        ? createLinkedListScene()
+        : activeTab === "tree"
+        ? createTreeScene()
         : activeTab === "stack"
         ? createStackScene()
         : createArrayScene();
@@ -172,6 +255,7 @@ export default function TraceViewport({ trace, activeLineText = "", forcedTab = 
       vars: vars || {},
       selectedArrayName,
       activeLineText,
+      lineText: activeLineText,
       mergeRepeats,
     });
   }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -188,6 +272,7 @@ export default function TraceViewport({ trace, activeLineText = "", forcedTab = 
       vars: vars || {},
       selectedArrayName,
       activeLineText,
+      lineText: activeLineText,
       mergeRepeats,
     });
   }, [steps, stepIndex, current, previous, stack, vars, selectedArrayName, activeLineText, mergeRepeats]);
@@ -226,17 +311,14 @@ export default function TraceViewport({ trace, activeLineText = "", forcedTab = 
           <div
             style={{
               display: "inline-flex",
+              flexWrap: "wrap",
               padding: "2px",
               borderRadius: "var(--radius)",
               background: "var(--surface-0)",
               border: "1px solid var(--border)",
             }}
           >
-            {[
-              { id: "array", label: "Array" },
-              { id: "stack", label: "Stack" },
-              { id: "tree", label: "Tree" },
-            ].map((tab) => {
+            {availableTabs.map((tab) => {
               const isActive = activeTab === tab.id;
               return (
                 <button
@@ -285,7 +367,7 @@ export default function TraceViewport({ trace, activeLineText = "", forcedTab = 
             </select>
           )}
 
-          {activeTab === "tree" && (
+          {activeTab === "calltree" && (
             <button
               type="button"
               onClick={() => setMergeRepeats((m) => !m)}
@@ -346,7 +428,7 @@ export default function TraceViewport({ trace, activeLineText = "", forcedTab = 
             color: "var(--text-secondary)",
           }}
         >
-          {activeTab === "tree" ? (
+          {activeTab === "calltree" ? (
             <>
               <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
                 <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#f59e0b" }} />
@@ -405,7 +487,7 @@ export default function TraceViewport({ trace, activeLineText = "", forcedTab = 
       />
 
       {/* Cap & declutter hint for large trees */}
-      {activeTab === "tree" && (callTree.totalCalls > MAX_TREE_NODES || (callTree.totalCalls > 20 && !mergeRepeats)) && (
+      {activeTab === "calltree" && (callTree.totalCalls > MAX_TREE_NODES || (callTree.totalCalls > 20 && !mergeRepeats)) && (
         <div style={{ fontSize: "11px", color: "var(--accent-hover)" }}>
           {callTree.totalCalls > MAX_TREE_NODES
             ? `Showing first ${MAX_TREE_NODES} calls (${callTree.totalCalls} total) — click "Merge repeats" to collapse into ${callTree.uniqueSubproblems} unique subproblems.`
@@ -430,7 +512,7 @@ export default function TraceViewport({ trace, activeLineText = "", forcedTab = 
       </div>
 
       {/* Tree Stats Card */}
-      {activeTab === "tree" && callTree.totalCalls > 0 && (
+      {activeTab === "calltree" && callTree.totalCalls > 0 && (
         <div
           style={{
             display: "flex",
