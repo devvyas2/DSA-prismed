@@ -9,6 +9,8 @@ import { logAttempt, updateLatestAttemptHints } from "./attempts";
 import { useTrace } from "../lab/useTrace";
 import TraceViewport from "../lab/TraceViewport";
 import HintLadder from "../hints/HintLadder";
+import ComplexityLab from "../complexity/ComplexityLab";
+import { DSA_SAMPLES } from "../lab/samples";
 import { useLoyalty } from "../../../shared/LoyaltyContext";
 
 function formatVal(v) {
@@ -29,6 +31,7 @@ export default function DsaChallengePage() {
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [debugMode, setDebugMode] = useState(false);
   const [hintsUsed, setHintsUsed] = useState(0);
+  const [showComplexity, setShowComplexity] = useState(false);
 
   const trace = useTrace();
   const { triggerReward } = useLoyalty();
@@ -43,6 +46,7 @@ export default function DsaChallengePage() {
     setBannerDismissed(false);
     setDebugMode(false);
     setHintsUsed(0);
+    setShowComplexity(false);
     trace.reset();
   };
 
@@ -51,6 +55,7 @@ export default function DsaChallengePage() {
     setDiagnosis(null);
     setBannerDismissed(false);
     setDebugMode(false);
+    setShowComplexity(false);
     trace.reset();
 
     try {
@@ -430,21 +435,46 @@ export default function DsaChallengePage() {
                   borderLeft: "3px solid var(--success)",
                   display: "flex",
                   alignItems: "center",
+                  justifyContent: "space-between",
+                  flexWrap: "wrap",
                   gap: "var(--space-3)",
                 }}
               >
-                <span style={{ color: "var(--success)", display: "flex" }}>
-                  <IconCheck size={18} />
-                </span>
-                <div>
-                  <div style={{ fontWeight: 700, fontSize: "15px", color: "var(--text)" }}>
-                    All {results.length} tests passed!
-                  </div>
-                  <div style={{ fontSize: "13px", color: "var(--text-muted)" }}>
-                    Clean solution — try another challenge or test edge cases.
+                <div style={{ display: "flex", alignItems: "center", gap: "var(--space-3)" }}>
+                  <span style={{ color: "var(--success)", display: "flex" }}>
+                    <IconCheck size={18} />
+                  </span>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: "15px", color: "var(--text)" }}>
+                      All {results.length} tests passed!
+                    </div>
+                    <div style={{ fontSize: "13px", color: "var(--text-muted)" }}>
+                      Clean solution — try another challenge or measure your runtime growth.
+                    </div>
                   </div>
                 </div>
+
+                {problem.bench && (
+                  <button
+                    type="button"
+                    onClick={() => setShowComplexity((s) => !s)}
+                    className="glass-control glass-btn-spark"
+                    style={{ padding: "6px 12px", fontSize: "12px" }}
+                  >
+                    {showComplexity ? "Hide complexity" : "Measure my complexity"}
+                  </button>
+                )}
               </GlassPanel>
+            )}
+
+            {allPassed && showComplexity && problem.bench && (
+              <ComplexityLab
+                key={`chal-cplx-${problem.id}`}
+                code={code}
+                bench={problem.bench}
+                label="Your solution"
+                compareOptions={DSA_SAMPLES.filter((s) => Boolean(s.bench))}
+              />
             )}
 
             <GlassPanel style={{ padding: "var(--space-4)", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>

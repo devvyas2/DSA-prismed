@@ -12,6 +12,7 @@ import PredictCard from "../predict/PredictCard";
 import { useLoyalty } from "../../../shared/LoyaltyContext";
 import DryRunTable from "../dryrun/DryRunTable";
 import HintLadder from "../hints/HintLadder";
+import ComplexityLab from "../complexity/ComplexityLab";
 
 function formatVal(v) {
   if (v === undefined) return "undefined";
@@ -89,6 +90,9 @@ export default function DsaLabRunnerPage() {
     setIsEditing(true);
     setCompareMode(false);
     setMemoSteps([]);
+    if (stateTab === "complexity" && !sample.bench) {
+      setStateTab("variables");
+    }
     reset();
   };
 
@@ -173,6 +177,14 @@ export default function DsaLabRunnerPage() {
     };
   }, [compareMode, memoSteps, index]);
 
+  const activeSample = useMemo(
+    () => DSA_SAMPLES.find((s) => s.id === sampleId) || null,
+    [sampleId]
+  );
+  const benchSamples = useMemo(
+    () => DSA_SAMPLES.filter((s) => Boolean(s.bench) && s.id !== sampleId),
+    [sampleId]
+  );
   const naiveCallsCount = useMemo(() => buildCallTree(steps).totalCalls, [steps]);
   const hasTraceError = useMemo(() => steps.some((s) => s.event === "error"), [steps]);
   const memoCallsCount = useMemo(() => buildCallTree(memoSteps).totalCalls, [memoSteps]);
@@ -648,6 +660,7 @@ export default function DsaLabRunnerPage() {
                   {[
                     { id: "variables", label: "Variables" },
                     { id: "table", label: "Table" },
+                    ...(activeSample?.bench ? [{ id: "complexity", label: "Complexity" }] : []),
                   ].map((t) => {
                     const active = stateTab === t.id;
                     return (
@@ -679,7 +692,15 @@ export default function DsaLabRunnerPage() {
                 )}
               </div>
 
-              {stateTab === "table" ? (
+              {stateTab === "complexity" && activeSample?.bench ? (
+                <ComplexityLab
+                  key={`cplx-${sampleId}`}
+                  code={code}
+                  bench={activeSample.bench}
+                  label={activeSample.name}
+                  compareOptions={benchSamples}
+                />
+              ) : stateTab === "table" ? (
                 <DryRunTable
                   steps={steps}
                   sourceCode={code}
