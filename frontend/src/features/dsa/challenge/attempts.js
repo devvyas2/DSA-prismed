@@ -45,6 +45,7 @@ export function logAttempt({
   return event;
 }
 
+
 export function logPrediction({
   sampleId = null,
   problemId = null,
@@ -75,3 +76,4 @@ export function logPrediction({
 
   return event;
 }
+

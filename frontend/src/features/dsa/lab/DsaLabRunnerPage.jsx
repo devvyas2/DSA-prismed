@@ -11,6 +11,7 @@ import { usePredict } from "../predict/usePredict";
 import PredictCard from "../predict/PredictCard";
 import { useLoyalty } from "../../../shared/LoyaltyContext";
 import DryRunTable from "../dryrun/DryRunTable";
+import HintLadder from "../hints/HintLadder";
 
 function formatVal(v) {
   if (v === undefined) return "undefined";
@@ -173,6 +174,7 @@ export default function DsaLabRunnerPage() {
   }, [compareMode, memoSteps, index]);
 
   const naiveCallsCount = useMemo(() => buildCallTree(steps).totalCalls, [steps]);
+  const hasTraceError = useMemo(() => steps.some((s) => s.event === "error"), [steps]);
   const memoCallsCount = useMemo(() => buildCallTree(memoSteps).totalCalls, [memoSteps]);
 
   return (
@@ -573,6 +575,15 @@ export default function DsaLabRunnerPage() {
           {/* Right: TraceViewport Slot + Predict Card + State Panel */}
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
             <TraceViewport trace={trace} activeLineText={activeLineText} />
+
+            {hasTrace && hasTraceError && (
+              <HintLadder
+                key={`lab-${sampleId}-${steps.length}`}
+                steps={steps}
+                sourceCode={code}
+                problemTitle={DSA_SAMPLES.find((s) => s.id === sampleId)?.name || "DSA Lab"}
+              />
+            )}
 
             {hasTrace && (
               <PredictCard

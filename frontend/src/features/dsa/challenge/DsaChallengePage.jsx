@@ -5,9 +5,11 @@ import { IconAlert, IconCheck, IconX } from "../../../shared/Icons";
 import problems from "./problems.json";
 import { runAgainstTests, runReferenceForTest } from "./judge";
 import { findDivergence } from "./findDivergence";
-import { logAttempt } from "./attempts";
+import { logAttempt, updateLatestAttemptHints } from "./attempts";
 import { useTrace } from "../lab/useTrace";
 import TraceViewport from "../lab/TraceViewport";
+import HintLadder from "../hints/HintLadder";
+import { useLoyalty } from "../../../shared/LoyaltyContext";
 
 function formatVal(v) {
   if (v === undefined) return "undefined";
@@ -26,8 +28,10 @@ export default function DsaChallengePage() {
   const [diagnosis, setDiagnosis] = useState(null); // { div, testCase }
   const [bannerDismissed, setBannerDismissed] = useState(false);
   const [debugMode, setDebugMode] = useState(false);
+  const [hintsUsed, setHintsUsed] = useState(0);
 
   const trace = useTrace();
+  const { triggerReward } = useLoyalty();
 
   const handleSelectProblem = (id) => {
     const next = problems.find((p) => p.id === id);
@@ -38,6 +42,7 @@ export default function DsaChallengePage() {
     setDiagnosis(null);
     setBannerDismissed(false);
     setDebugMode(false);
+    setHintsUsed(0);
     trace.reset();
   };
 
@@ -59,8 +64,24 @@ export default function DsaChallengePage() {
         failedTestIndex: firstFail ? firstFail.index : null,
         errorType: firstFail?.error?.etype || (firstFail?.status === "timeout" ? "Timeout" : null),
         errorLine: firstFail?.error?.line || null,
-        hintsUsed: 0,
+        hintsUsed,
       });
+
+      if (!firstFail) {
+        const awardedKey = "dsa.challengeAwarded";
+        try {
+          const raw = window.localStorage.getItem(awardedKey);
+          const set = new Set(raw ? JSON.parse(raw) : []);
+          if (!set.has(problem.id)) {
+            set.add(problem.id);
+            window.localStorage.setItem(awardedKey, JSON.stringify(Array.from(set)));
+            const reward = Math.max(5, 20 - 5 * hintsUsed);
+            triggerReward("dsa_challenge", problem.id, reward);
+          }
+        } catch {
+          // ignore
+        }
+      }
     } finally {
       setChecking(false);
     }
@@ -384,6 +405,22 @@ export default function DsaChallengePage() {
           {/* Right: 3D Viewport (when debugging) + Test Results */}
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
             {debugMode && <TraceViewport trace={trace} activeLineText={activeLineText} />}
+
+            {firstFailingTest && (
+              <HintLadder
+                key={`${problem.id}-${firstFailingTest.index}-${results?.length}`}
+                steps={firstFailingTest.steps}
+                sourceCode={code}
+                problemTitle={problem.title}
+                statement={problem.statement}
+                testResult={firstFailingTest}
+                divergence={diagnosis?.div || null}
+                onHintRevealed={(count) => {
+                  setHintsUsed(count);
+                  updateLatestAttemptHints(problem.id, count);
+                }}
+              />
+            )}
 
             {allPassed && (
               <GlassPanel
