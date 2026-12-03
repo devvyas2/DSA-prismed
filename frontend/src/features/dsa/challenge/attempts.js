@@ -45,6 +45,22 @@ export function logAttempt({
   return event;
 }
 
+export function updateLatestAttemptHints(problemId, hintsUsed) {
+  if (typeof window === "undefined") return;
+  try {
+    const raw = window.localStorage.getItem(ATTEMPTS_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    for (let i = list.length - 1; i >= 0; i -= 1) {
+      if (list[i].problemId === problemId) {
+        list[i].hintsUsed = hintsUsed;
+        break;
+      }
+    }
+    window.localStorage.setItem(ATTEMPTS_KEY, JSON.stringify(list));
+  } catch {
+    // ignore
+  }
+}
 
 export function logPrediction({
   sampleId = null,
@@ -76,4 +92,3 @@ export function logPrediction({
 
   return event;
 }
-
