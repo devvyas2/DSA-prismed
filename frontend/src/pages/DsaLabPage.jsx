@@ -1,8 +1,43 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import HeaderBar from "../shared/HeaderBar";
-import GlassPanel from "../shared/GlassPanel";
-import { IconCpu, IconLayers } from "../shared/Icons";
+import { playClickSound } from "../shared/audio";
+import { IconCpu, IconCube, IconSmartphone, IconTarget, IconZap } from "../shared/Icons";
+
+const DSA_MODULES = [
+  {
+    to: "/dsa/lab",
+    title: "Step Player",
+    description: "Step through algorithms line by line with live variables, call stack, and interactive 3D array and stack views.",
+    tag: "3D Visualizer",
+    color: "var(--accent)",
+    Icon: IconCube,
+  },
+  {
+    to: "/dsa/challenge",
+    title: "Challenge Mode",
+    description: "Solve DSA problems against test cases and use \"Where did I go wrong?\" to jump straight to the bug.",
+    tag: "Practice",
+    color: "var(--success)",
+    Icon: IconTarget,
+  },
+  {
+    to: "/dsa/run",
+    title: "Python Tracer",
+    description: "Run Python snippets directly in the browser with Pyodide and inspect the raw step-by-step execution trace.",
+    tag: "Sandbox",
+    color: "var(--accent-secondary)",
+    Icon: IconZap,
+  },
+  {
+    to: "/dsa/ar-test",
+    title: "WebXR AR Test",
+    description: "Verify real-scale surface placement and hit-test tracking on Android Chrome over HTTPS.",
+    tag: "Mobile AR",
+    color: "var(--text-secondary)",
+    Icon: IconSmartphone,
+  },
+];
 
 export default function DsaLabPage() {
   return (
@@ -12,61 +47,147 @@ export default function DsaLabPage() {
       <main
         className="page-enter"
         style={{
-          maxWidth: "960px",
+          maxWidth: "1200px",
           margin: "0 auto",
-          padding: "var(--space-7) var(--space-5)",
+          padding: "var(--space-6) var(--space-5)",
           width: "100%",
           flex: 1,
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
         }}
       >
-        <GlassPanel
+        {/* Hub Header */}
+        <section style={{ marginBottom: "var(--space-6)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)", marginBottom: "var(--space-2)" }}>
+            <span style={{ color: "var(--accent)", display: "flex" }}>
+              <IconCpu size={18} />
+            </span>
+            <span
+              style={{
+                fontSize: "12px",
+                fontWeight: 600,
+                color: "var(--accent-hover)",
+                textTransform: "uppercase",
+                letterSpacing: "0.06em",
+              }}
+            >
+              DSA Lab
+            </span>
+          </div>
+
+          <h1 style={{ fontSize: "clamp(24px, 3vw, 32px)", fontWeight: 700, color: "var(--text)", marginBottom: "var(--space-2)" }}>
+            Interactive Algorithm Workbench
+          </h1>
+          <p style={{ fontSize: "15px", color: "var(--text-muted)", maxWidth: "600px", margin: 0 }}>
+            Trace Python execution in real time, debug failing test cases, and inspect arrays and call stacks in 3D.
+          </p>
+        </section>
+
+        {/* Clean Card Grid */}
+        <div
           style={{
-            width: "100%",
-            maxWidth: "540px",
-            padding: "var(--space-6)",
-            textAlign: "center",
-            display: "flex",
-            flexDirection: "column",
-            alignItems: "center",
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
+            gridAutoRows: "1fr",
             gap: "var(--space-4)",
           }}
         >
-          <div
-            style={{
-              width: "48px",
-              height: "48px",
-              borderRadius: "var(--radius)",
-              background: "var(--accent-soft)",
-              border: "1px solid rgba(245, 158, 11, 0.3)",
-              color: "var(--accent)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <IconCpu size={22} />
-          </div>
+          {DSA_MODULES.map((item) => {
+            const CardIcon = item.Icon;
+            return (
+              <Link
+                key={item.to}
+                to={item.to}
+                onClick={playClickSound}
+                style={{
+                  display: "block",
+                  textDecoration: "none",
+                  color: "inherit",
+                  height: "100%",
+                }}
+              >
+                <div
+                  className="glass-card"
+                  style={{
+                    height: "100%",
+                    display: "flex",
+                    flexDirection: "column",
+                    justifyContent: "space-between",
+                    padding: "var(--space-5)",
+                    gap: "var(--space-4)",
+                  }}
+                >
+                  <div>
+                    <div
+                      style={{
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        marginBottom: "var(--space-3)",
+                      }}
+                    >
+                      <div
+                        style={{
+                          width: "36px",
+                          height: "36px",
+                          borderRadius: "var(--radius)",
+                          background: "var(--surface-2)",
+                          border: "1px solid var(--border)",
+                          color: item.color,
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <CardIcon size={18} />
+                      </div>
+                    </div>
 
-          <h1 style={{ fontSize: "24px", fontWeight: 700, color: "var(--text)", margin: 0 }}>
-            DSA Lab is coming together
-          </h1>
+                    <h2 style={{ fontSize: "18px", fontWeight: 700, color: "var(--text)", marginBottom: "var(--space-2)" }}>
+                      {item.title}
+                    </h2>
 
-          <p style={{ fontSize: "15px", color: "var(--text-muted)", margin: 0, maxWidth: "420px" }}>
-            Interactive algorithm visualizers and step-by-step data structure sandboxes will live here soon. Meanwhile, you can explore the 3D DSA assemblies in Topics.
-          </p>
+                    <p
+                      style={{
+                        fontSize: "14px",
+                        color: "var(--text-muted)",
+                        lineHeight: 1.5,
+                        display: "-webkit-box",
+                        WebkitLineClamp: 2,
+                        WebkitBoxOrient: "vertical",
+                        overflow: "hidden",
+                        margin: 0,
+                      }}
+                    >
+                      {item.description}
+                    </p>
+                  </div>
 
-          <Link
-            to="/"
-            className="glass-control glass-btn-primary"
-            style={{ padding: "10px 18px", fontSize: "14px", marginTop: "var(--space-2)" }}
-          >
-            <IconLayers size={15} />
-            <span>Browse Topics</span>
-          </Link>
-        </GlassPanel>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "var(--space-2)",
+                      paddingTop: "var(--space-3)",
+                      borderTop: "1px solid var(--border)",
+                    }}
+                  >
+                    <span
+                      style={{
+                        width: "8px",
+                        height: "8px",
+                        borderRadius: "50%",
+                        backgroundColor: item.color,
+                        flexShrink: 0,
+                      }}
+                    />
+                    <span style={{ fontSize: "12px", fontWeight: 500, color: "var(--text-secondary)" }}>
+                      {item.tag}
+                    </span>
+                  </div>
+                </div>
+              </Link>
+            );
+          })}
+        </div>
       </main>
     </div>
   );
