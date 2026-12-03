@@ -25,3 +25,19 @@ class DsaHintResponse(BaseModel):
     hint: str
     level: Literal[1, 2, 3]
     source: Literal["ai", "template"]
+
+
+class DsaNotesRequest(BaseModel):
+    code: str = Field(..., min_length=1, max_length=6000)
+    sampleTitle: Optional[str] = Field(default=None, max_length=200)
+    measuredComplexity: Optional[str] = Field(default=None, max_length=100)
+    errorsSeen: List[str] = Field(default_factory=list, max_length=10)
+
+
+class DsaNotesResponse(BaseModel):
+    pattern: str
+    intuition: str
+    commonMistakes: List[str] = Field(..., min_length=3, max_length=3)
+    edgeCases: List[str] = Field(..., min_length=3, max_length=3)
+    revision: List[str] = Field(..., min_length=5, max_length=5)
+    source: Literal["ai", "template"]
