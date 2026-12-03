@@ -10,6 +10,7 @@ import { buildCallTree } from "../trace/buildCallTree";
 import { usePredict } from "../predict/usePredict";
 import PredictCard from "../predict/PredictCard";
 import { useLoyalty } from "../../../shared/LoyaltyContext";
+import DryRunTable from "../dryrun/DryRunTable";
 
 function formatVal(v) {
   if (v === undefined) return "undefined";
@@ -26,6 +27,7 @@ export default function DsaLabRunnerPage() {
   const [comparing, setComparing] = useState(false);
   const [predictMaxIndex, setPredictMaxIndex] = useState(null);
   const [lastEarnedXp, setLastEarnedXp] = useState(0);
+  const [stateTab, setStateTab] = useState("variables"); // "variables" or "table"
 
   const { triggerReward } = useLoyalty();
   const trace = useTrace({ maxIndex: predictMaxIndex });
@@ -619,125 +621,171 @@ export default function DsaLabRunnerPage() {
               </GlassPanel>
             )}
 
-            {/* State Panel: Variables + Call Stack */}
+            {/* State Panel: Variables | Table Tabs + Call Stack */}
             <GlassPanel style={{ padding: "var(--space-4)", display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-              {/* Variables Table */}
-              <div>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "var(--space-2)" }}>
-                  <span style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em" }}>
-                    Variables
-                  </span>
-                  {hasTrace && current && (
-                    <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--text-muted)" }}>
-                      {current.func} • {current.event}
-                    </span>
-                  )}
+              {/* Tab Bar: Variables | Table */}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "var(--space-2)" }}>
+                <div
+                  style={{
+                    display: "inline-flex",
+                    padding: "2px",
+                    borderRadius: "var(--radius)",
+                    background: "var(--surface-0)",
+                    border: "1px solid var(--border)",
+                  }}
+                >
+                  {[
+                    { id: "variables", label: "Variables" },
+                    { id: "table", label: "Table" },
+                  ].map((t) => {
+                    const active = stateTab === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        type="button"
+                        onClick={() => setStateTab(t.id)}
+                        className="glass-control"
+                        style={{
+                          padding: "4px 12px",
+                          fontSize: "12px",
+                          fontWeight: active ? 600 : 500,
+                          background: active ? "var(--accent-soft)" : "transparent",
+                          color: active ? "var(--accent-hover)" : "var(--text-muted)",
+                          border: "none",
+                          borderRadius: "8px",
+                        }}
+                      >
+                        {t.label}
+                      </button>
+                    );
+                  })}
                 </div>
 
-                {!hasTrace ? (
-                  <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: 0 }}>
-                    Click Run to inspect variables at each step.
-                  </p>
-                ) : varEntries.length === 0 ? (
-                  <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: 0 }}>
-                    No local variables in this frame yet.
-                  </p>
-                ) : (
-                  <div
-                    style={{
-                      border: "1px solid var(--border)",
-                      borderRadius: "var(--radius)",
-                      overflow: "hidden",
-                      background: "var(--surface-0)",
-                    }}
-                  >
-                    <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
-                      <tbody>
-                        {varEntries.map(([name, val]) => {
-                          const serialized = formatVal(val);
-                          const prevSerialized = previous?.vars && name in previous.vars
-                            ? formatVal(previous.vars[name])
-                            : undefined;
-                          const changed = previous !== null && serialized !== prevSerialized;
+                {hasTrace && current && (
+                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "11px", color: "var(--text-muted)" }}>
+                    {current.func} • {current.event}
+                  </span>
+                )}
+              </div>
 
+              {stateTab === "table" ? (
+                <DryRunTable
+                  steps={steps}
+                  sourceCode={code}
+                  sampleName={DSA_SAMPLES.find((s) => s.id === sampleId)?.name || "Custom"}
+                  currentIndex={index}
+                  onSeek={seek}
+                />
+              ) : (
+                <>
+                  {/* Variables Table */}
+                  <div>
+                    {!hasTrace ? (
+                      <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: 0 }}>
+                        Click Run to inspect variables at each step.
+                      </p>
+                    ) : varEntries.length === 0 ? (
+                      <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: 0 }}>
+                        No local variables in this frame yet.
+                      </p>
+                    ) : (
+                      <div
+                        style={{
+                          border: "1px solid var(--border)",
+                          borderRadius: "var(--radius)",
+                          overflow: "hidden",
+                          background: "var(--surface-0)",
+                        }}
+                      >
+                        <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px" }}>
+                          <tbody>
+                            {varEntries.map(([name, val]) => {
+                              const serialized = formatVal(val);
+                              const prevSerialized = previous?.vars && name in previous.vars
+                                ? formatVal(previous.vars[name])
+                                : undefined;
+                              const changed = previous !== null && serialized !== prevSerialized;
+
+                              return (
+                                <tr
+                                  key={`${name}-${changed ? index : "s"}`}
+                                  className={changed ? "var-flash" : ""}
+                                  style={{ borderBottom: "1px solid var(--border)" }}
+                                >
+                                  <td
+                                    style={{
+                                      padding: "8px 12px",
+                                      fontFamily: "var(--font-mono)",
+                                      color: changed ? "var(--accent-hover)" : "var(--text-secondary)",
+                                      fontWeight: changed ? 600 : 500,
+                                      width: "32%",
+                                      verticalAlign: "top",
+                                    }}
+                                  >
+                                    {name}
+                                  </td>
+                                  <td
+                                    style={{
+                                      padding: "8px 12px",
+                                      fontFamily: "var(--font-mono)",
+                                      color: "var(--text)",
+                                      wordBreak: "break-word",
+                                    }}
+                                  >
+                                    {serialized}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Call Stack */}
+                  <div>
+                    <div style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "var(--space-2)" }}>
+                      Call Stack
+                    </div>
+
+                    {!hasTrace || stack.length === 0 ? (
+                      <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: 0 }}>
+                        Stack is empty.
+                      </p>
+                    ) : (
+                      <div style={{ display: "flex", flexDirection: "column-reverse", gap: "var(--space-2)" }}>
+                        {stack.map((frame, i) => {
+                          const isTop = i === stack.length - 1;
                           return (
-                            <tr
-                              key={`${name}-${changed ? index : "s"}`}
-                              className={changed ? "var-flash" : ""}
-                              style={{ borderBottom: "1px solid var(--border)" }}
+                            <div
+                              key={`${frame.func}-${frame.depth}-${i}`}
+                              style={{
+                                display: "flex",
+                                justifyContent: "space-between",
+                                alignItems: "center",
+                                padding: "8px 12px",
+                                borderRadius: "var(--radius)",
+                                background: isTop ? "var(--surface-2)" : "var(--surface-0)",
+                                border: isTop ? "1px solid rgba(245, 158, 11, 0.35)" : "1px solid var(--border)",
+                                fontFamily: "var(--font-mono)",
+                                fontSize: "12px",
+                              }}
                             >
-                              <td
-                                style={{
-                                  padding: "8px 12px",
-                                  fontFamily: "var(--font-mono)",
-                                  color: changed ? "var(--accent-hover)" : "var(--text-secondary)",
-                                  fontWeight: changed ? 600 : 500,
-                                  width: "32%",
-                                  verticalAlign: "top",
-                                }}
-                              >
-                                {name}
-                              </td>
-                              <td
-                                style={{
-                                  padding: "8px 12px",
-                                  fontFamily: "var(--font-mono)",
-                                  color: "var(--text)",
-                                  wordBreak: "break-word",
-                                }}
-                              >
-                                {serialized}
-                              </td>
-                            </tr>
+                              <span style={{ color: isTop ? "var(--accent-hover)" : "var(--text-secondary)", fontWeight: isTop ? 600 : 500 }}>
+                                {frame.func}()
+                              </span>
+                              <span style={{ color: "var(--text-muted)" }}>
+                                {frame.returning ? `ret ${formatVal(frame.ret)}` : `line ${frame.line}`}
+                              </span>
+                            </div>
                           );
                         })}
-                      </tbody>
-                    </table>
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-
-              {/* Call Stack */}
-              <div>
-                <div style={{ fontSize: "12px", fontWeight: 600, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.05em", marginBottom: "var(--space-2)" }}>
-                  Call Stack
-                </div>
-
-                {!hasTrace || stack.length === 0 ? (
-                  <p style={{ fontSize: "13px", color: "var(--text-muted)", margin: 0 }}>
-                    Stack is empty.
-                  </p>
-                ) : (
-                  <div style={{ display: "flex", flexDirection: "column-reverse", gap: "var(--space-2)" }}>
-                    {stack.map((frame, i) => {
-                      const isTop = i === stack.length - 1;
-                      return (
-                        <div
-                          key={`${frame.func}-${frame.depth}-${i}`}
-                          style={{
-                            display: "flex",
-                            justifyContent: "space-between",
-                            alignItems: "center",
-                            padding: "8px 12px",
-                            borderRadius: "var(--radius)",
-                            background: isTop ? "var(--surface-2)" : "var(--surface-0)",
-                            border: isTop ? "1px solid rgba(245, 158, 11, 0.35)" : "1px solid var(--border)",
-                            fontFamily: "var(--font-mono)",
-                            fontSize: "12px",
-                          }}
-                        >
-                          <span style={{ color: isTop ? "var(--accent-hover)" : "var(--text-secondary)", fontWeight: isTop ? 600 : 500 }}>
-                            {frame.func}()
-                          </span>
-                          <span style={{ color: "var(--text-muted)" }}>
-                            {frame.returning ? `ret ${formatVal(frame.ret)}` : `line ${frame.line}`}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
+                </>
+              )}
             </GlassPanel>
           </div>
         </div>

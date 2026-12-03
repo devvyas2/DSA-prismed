@@ -110,6 +110,45 @@ button {
   }
 }
 
+/* Print stylesheet: print ONLY the Dry-Run Table + title + source code */
+.dry-run-print-only {
+  display: none;
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  .dry-run-print-area,
+  .dry-run-print-area * {
+    visibility: visible !important;
+  }
+  .dry-run-print-area {
+    position: absolute !important;
+    left: 0 !important;
+    top: 0 !important;
+    width: 100% !important;
+    background: #ffffff !important;
+    color: #090d14 !important;
+    padding: 16px !important;
+    border: none !important;
+  }
+  .dry-run-print-only {
+    display: block !important;
+    margin-bottom: 12px;
+  }
+  .dry-run-no-print {
+    display: none !important;
+  }
+  .dry-run-print-area table,
+  .dry-run-print-area th,
+  .dry-run-print-area td {
+    color: #090d14 !important;
+    background: #ffffff !important;
+    border-color: #cbd5e1 !important;
+  }
+}
+
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;
