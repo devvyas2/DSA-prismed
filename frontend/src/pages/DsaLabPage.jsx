@@ -40,6 +40,14 @@ const DSA_MODULES = [
     Icon: IconBook,
   },
   {
+    to: "/dsa/practice",
+    title: "Practice Hub",
+    description: "Master patterns with live Codeforces problems, curated LeetCode tracks, and your daily pick.",
+    tag: "Codeforces + LC",
+    color: "var(--success)",
+    Icon: IconTarget,
+  },
+  {
     to: "/dsa/ar-test",
     title: "WebXR AR Test",
     description: "Verify real-scale surface placement and hit-test tracking on Android Chrome over HTTPS.",

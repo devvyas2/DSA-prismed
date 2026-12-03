@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import HeaderBar from "../../../shared/HeaderBar";
 import GlassPanel from "../../../shared/GlassPanel";
 import { IconAlert, IconCheck, IconX } from "../../../shared/Icons";
@@ -22,10 +22,15 @@ function formatVal(v) {
 }
 
 export default function DsaChallengePage() {
-  const [problemId, setProblemId] = useState(problems[0].id);
+  const [searchParams] = useSearchParams();
+  const initialProblem = (() => {
+    const q = searchParams.get("problem");
+    return problems.find((p) => p.id === q) || problems[0];
+  })();
+  const [problemId, setProblemId] = useState(initialProblem.id);
   const problem = useMemo(() => problems.find((p) => p.id === problemId) || problems[0], [problemId]);
 
-  const [code, setCode] = useState(problems[0].starterCode);
+  const [code, setCode] = useState(initialProblem.starterCode);
   const [checking, setChecking] = useState(false);
   const [results, setResults] = useState(null);
   const [diagnosing, setDiagnosing] = useState(false);

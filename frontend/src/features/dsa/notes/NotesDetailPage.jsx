@@ -292,6 +292,11 @@ export default function NotesDetailPage() {
           <ul style={{ paddingLeft: "20px", margin: 0, display: "flex", flexDirection: "column", gap: "6px", fontSize: "14px", color: "var(--text)" }}>
             {(note.revision || []).map((r, i) => <li key={i}>{r}</li>)}
           </ul>
+          <div style={{ marginTop: "var(--space-4)", paddingTop: "var(--space-3)", borderTop: "1px solid var(--border)" }}>
+            <Link to="/dsa/practice" className="btn btn-primary" style={{ textDecoration: "none", fontSize: "13px" }}>
+              Practice this pattern →
+            </Link>
+          </div>
         </GlassPanel>
       </main>
     </div>

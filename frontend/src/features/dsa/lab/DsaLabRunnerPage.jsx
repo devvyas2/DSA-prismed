@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import HeaderBar from "../../../shared/HeaderBar";
 import GlassPanel from "../../../shared/GlassPanel";
 import { IconAlert } from "../../../shared/Icons";
@@ -23,8 +23,13 @@ function formatVal(v) {
 }
 
 export default function DsaLabRunnerPage() {
-  const [sampleId, setSampleId] = useState(DSA_SAMPLES[0].id);
-  const [code, setCode] = useState(DSA_SAMPLES[0].code);
+  const [searchParams] = useSearchParams();
+  const initialSample = (() => {
+    const q = searchParams.get("sample");
+    return DSA_SAMPLES.find((s) => s.id === q) || DSA_SAMPLES[0];
+  })();
+  const [sampleId, setSampleId] = useState(initialSample.id);
+  const [code, setCode] = useState(initialSample.code);
   const [isEditing, setIsEditing] = useState(true);
   const [compareMode, setCompareMode] = useState(false);
   const [memoSteps, setMemoSteps] = useState([]);

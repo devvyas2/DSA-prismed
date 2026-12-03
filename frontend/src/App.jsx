@@ -17,6 +17,7 @@ import NotesListPage from "./features/dsa/notes/NotesListPage";
 import NotesDetailPage from "./features/dsa/notes/NotesDetailPage";
 import DsaTeacherCreatePage from "./features/dsa/teacher/DsaTeacherCreatePage";
 import DsaTeacherDashboardPage from "./features/dsa/teacher/DsaTeacherDashboardPage";
+import DsaPracticePage from "./features/dsa/practice/DsaPracticePage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 function DsaSyncMount() {
@@ -48,6 +49,7 @@ export default function App() {
           <Route path="/dsa/notes/:id" element={<NotesDetailPage />} />
           <Route path="/dsa/teacher" element={<DsaTeacherCreatePage />} />
           <Route path="/dsa/teacher/:code" element={<DsaTeacherDashboardPage />} />
+          <Route path="/dsa/practice" element={<DsaPracticePage />} />
           <Route path="/dsa/*" element={<DsaLabPage />} />
           <Route path="/topics/:id" element={<TopicPage />} />
           <Route path="/topics/:id/quiz" element={<QuizPage />} />
