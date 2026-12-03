@@ -12,6 +12,8 @@ import DsaRunPage from "./features/dsa/tracer/DsaRunPage";
 import DsaLabRunnerPage from "./features/dsa/lab/DsaLabRunnerPage";
 import DsaArTestPage from "./features/dsa/ar/DsaArTestPage";
 import DsaChallengePage from "./features/dsa/challenge/DsaChallengePage";
+import NotesListPage from "./features/dsa/notes/NotesListPage";
+import NotesDetailPage from "./features/dsa/notes/NotesDetailPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 export default function App() {
@@ -26,6 +28,8 @@ export default function App() {
           <Route path="/dsa/lab" element={<DsaLabRunnerPage />} />
           <Route path="/dsa/ar-test" element={<DsaArTestPage />} />
           <Route path="/dsa/challenge" element={<DsaChallengePage />} />
+          <Route path="/dsa/notes" element={<NotesListPage />} />
+          <Route path="/dsa/notes/:id" element={<NotesDetailPage />} />
           <Route path="/dsa/*" element={<DsaLabPage />} />
           <Route path="/topics/:id" element={<TopicPage />} />
           <Route path="/topics/:id/quiz" element={<QuizPage />} />

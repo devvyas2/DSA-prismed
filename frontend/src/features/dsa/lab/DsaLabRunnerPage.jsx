@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import HeaderBar from "../../../shared/HeaderBar";
 import GlassPanel from "../../../shared/GlassPanel";
 import { IconAlert } from "../../../shared/Icons";
@@ -13,6 +14,7 @@ import { useLoyalty } from "../../../shared/LoyaltyContext";
 import DryRunTable from "../dryrun/DryRunTable";
 import HintLadder from "../hints/HintLadder";
 import ComplexityLab from "../complexity/ComplexityLab";
+import { createNoteFromRun } from "../notes/notesStore";
 
 function formatVal(v) {
   if (v === undefined) return "undefined";
@@ -29,7 +31,9 @@ export default function DsaLabRunnerPage() {
   const [comparing, setComparing] = useState(false);
   const [predictMaxIndex, setPredictMaxIndex] = useState(null);
   const [lastEarnedXp, setLastEarnedXp] = useState(0);
-  const [stateTab, setStateTab] = useState("variables"); // "variables" or "table"
+  const [stateTab, setStateTab] = useState("variables"); // "variables", "table", "complexity"
+  const [makingNotes, setMakingNotes] = useState(false);
+  const navigate = useNavigate();
 
   const { triggerReward } = useLoyalty();
   const trace = useTrace({ maxIndex: predictMaxIndex });
@@ -131,6 +135,22 @@ export default function DsaLabRunnerPage() {
     setMemoSteps([]);
     reset();
     setIsEditing(true);
+  };
+
+  const handleMakeNotes = async () => {
+    if (!hasTrace || makingNotes) return;
+    setMakingNotes(true);
+    try {
+      const note = await createNoteFromRun({
+        title: activeSample?.name || "Custom Algorithm",
+        code,
+        steps,
+        bench: activeSample?.bench || null,
+      });
+      navigate(`/dsa/notes/${note.id}`);
+    } finally {
+      setMakingNotes(false);
+    }
   };
 
   // Keyboard shortcuts: Left / Right arrows, Space (when not inside input/textarea/select)
@@ -314,6 +334,18 @@ export default function DsaLabRunnerPage() {
                 style={{ padding: "7px 12px", fontSize: "13px" }}
               >
                 Edit
+              </button>
+            )}
+
+            {hasTrace && (
+              <button
+                type="button"
+                onClick={handleMakeNotes}
+                disabled={makingNotes}
+                className="glass-control glass-btn-spark"
+                style={{ padding: "7px 12px", fontSize: "12px", opacity: makingNotes ? 0.65 : 1 }}
+              >
+                {makingNotes ? "Building notes..." : "Make notes"}
               </button>
             )}
           </div>

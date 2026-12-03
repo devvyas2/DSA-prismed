@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import HeaderBar from "../../../shared/HeaderBar";
 import GlassPanel from "../../../shared/GlassPanel";
 import { IconAlert, IconCheck, IconX } from "../../../shared/Icons";
@@ -11,6 +12,7 @@ import TraceViewport from "../lab/TraceViewport";
 import HintLadder from "../hints/HintLadder";
 import ComplexityLab from "../complexity/ComplexityLab";
 import { DSA_SAMPLES } from "../lab/samples";
+import { createNoteFromRun } from "../notes/notesStore";
 import { useLoyalty } from "../../../shared/LoyaltyContext";
 
 function formatVal(v) {
@@ -32,7 +34,9 @@ export default function DsaChallengePage() {
   const [debugMode, setDebugMode] = useState(false);
   const [hintsUsed, setHintsUsed] = useState(0);
   const [showComplexity, setShowComplexity] = useState(false);
+  const [makingNotes, setMakingNotes] = useState(false);
 
+  const navigate = useNavigate();
   const trace = useTrace();
   const { triggerReward } = useLoyalty();
 
@@ -98,6 +102,25 @@ export default function DsaChallengePage() {
   );
 
   const allPassed = Boolean(results && results.length > 0 && !firstFailingTest);
+
+  const handleMakeNotes = async () => {
+    if (!allPassed || makingNotes) return;
+    setMakingNotes(true);
+    try {
+      const sampleSteps = results?.[results.length - 1]?.steps || [];
+      const note = await createNoteFromRun({
+        title: problem.title,
+        code,
+        steps: sampleSteps,
+        problem,
+        bench: problem.bench || null,
+        testResults: results,
+      });
+      navigate(`/dsa/notes/${note.id}`);
+    } finally {
+      setMakingNotes(false);
+    }
+  };
 
   const handleWhereWrong = async () => {
     if (!firstFailingTest) return;
@@ -454,16 +477,27 @@ export default function DsaChallengePage() {
                   </div>
                 </div>
 
-                {problem.bench && (
+                <div style={{ display: "flex", gap: "var(--space-2)", flexWrap: "wrap" }}>
+                  {problem.bench && (
+                    <button
+                      type="button"
+                      onClick={() => setShowComplexity((s) => !s)}
+                      className="glass-control glass-btn-spark"
+                      style={{ padding: "6px 12px", fontSize: "12px" }}
+                    >
+                      {showComplexity ? "Hide complexity" : "Measure my complexity"}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => setShowComplexity((s) => !s)}
-                    className="glass-control glass-btn-spark"
-                    style={{ padding: "6px 12px", fontSize: "12px" }}
+                    onClick={handleMakeNotes}
+                    disabled={makingNotes}
+                    className="glass-control glass-btn-primary"
+                    style={{ padding: "6px 12px", fontSize: "12px", opacity: makingNotes ? 0.65 : 1 }}
                   >
-                    {showComplexity ? "Hide complexity" : "Measure my complexity"}
+                    {makingNotes ? "Building notes..." : "Make notes"}
                   </button>
-                )}
+                </div>
               </GlassPanel>
             )}
 

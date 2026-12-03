@@ -2,7 +2,7 @@ import React from "react";
 import { Link } from "react-router-dom";
 import HeaderBar from "../shared/HeaderBar";
 import { playClickSound } from "../shared/audio";
-import { IconCpu, IconCube, IconSmartphone, IconTarget, IconZap } from "../shared/Icons";
+import { IconBook, IconCpu, IconCube, IconSmartphone, IconTarget, IconZap } from "../shared/Icons";
 
 const DSA_MODULES = [
   {
@@ -28,6 +28,14 @@ const DSA_MODULES = [
     tag: "Sandbox",
     color: "var(--accent-secondary)",
     Icon: IconZap,
+  },
+  {
+    to: "/dsa/notes",
+    title: "My Notes",
+    description: "Review your saved study sheets with flow diagrams, dry-run tables, complexity charts, and quick revision bullets.",
+    tag: "Notes Studio",
+    color: "var(--accent)",
+    Icon: IconBook,
   },
   {
     to: "/dsa/ar-test",
