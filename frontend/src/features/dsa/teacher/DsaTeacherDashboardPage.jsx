@@ -9,9 +9,9 @@ const PROBLEM_TITLE_MAP = new Map(
     (Array.isArray(problems) ? problems : []).map((p) => [p.id, p.title || p.id])
 );
 
-function formatPct(rate) {
-    if (typeof rate !== "number" || Number.isNaN(rate)) return "0%";
-    return `${Math.round(rate * 100)}%`;
+function formatPct(pct) {
+    if (typeof pct !== "number" || Number.isNaN(pct)) return "—";
+    return `${Math.round(pct)}%`;
 }
 
 function formatRelativeTime(iso) {
@@ -27,16 +27,16 @@ function formatRelativeTime(iso) {
     return new Date(ts).toLocaleDateString();
 }
 
-function SvgBar({ ratio, color, width = 96, height = 10, label }) {
-    const clamped = Math.max(0, Math.min(1, Number(ratio) || 0));
-    const fillWidth = Math.round(clamped * width);
+function SvgBar({ percent, color, width = 96, height = 10, label }) {
+    const clamped = Math.max(0, Math.min(100, Number(percent) || 0));
+    const fillWidth = Math.round((clamped / 100) * width);
     return (
         <svg
             width={width}
             height={height}
             viewBox={`0 0 ${width} ${height}`}
             role="img"
-            aria-label={label || formatPct(clamped)}
+            aria-label={label || `${Math.round(clamped)}%`}
             style={{ display: "block", overflow: "visible" }}
         >
             <rect
@@ -107,20 +107,24 @@ function buildInsights(data) {
 
     const pred = data.prediction;
     if (pred && pred.total > 0) {
+        const hasVal = typeof pred.valueAccuracy === "number";
+        const hasBranch = typeof pred.branchAccuracy === "number";
         const valPct = formatPct(pred.valueAccuracy);
         const branchPct = formatPct(pred.branchAccuracy);
-        if (pred.branchAccuracy + 0.1 < pred.valueAccuracy) {
-            insights.push(
-                `Students predict variable values (${valPct}) better than which line runs next (${branchPct}) — consider reviewing loop/branch conditions.`
-            );
-        } else if (pred.valueAccuracy + 0.1 < pred.branchAccuracy) {
-            insights.push(
-                `Students trace control flow (${branchPct}) better than variable updates (${valPct}) — consider walking through state changes.`
-            );
-        } else {
-            insights.push(
-                `Prediction accuracy is balanced: ${valPct} on variable values and ${branchPct} on next-line control flow.`
-            );
+        if (hasVal && hasBranch) {
+            if (pred.branchAccuracy + 10 < pred.valueAccuracy) {
+                insights.push(
+                    `Students predict variable values (${valPct}) better than which line runs next (${branchPct}) — consider reviewing loop/branch conditions.`
+                );
+            } else if (pred.valueAccuracy + 10 < pred.branchAccuracy) {
+                insights.push(
+                    `Students trace control flow (${branchPct}) better than variable updates (${valPct}) — consider walking through state changes.`
+                );
+            } else {
+                insights.push(
+                    `Prediction accuracy is balanced: ${valPct} on variable values and ${branchPct} on next-line control flow.`
+                );
+            }
         }
     }
 
@@ -129,7 +133,7 @@ function buildInsights(data) {
     const totalHinted = (hist["0"] || 0) + (hist["1"] || 0) + (hist["2"] || 0) + threeHints;
     if (totalHinted > 0 && threeHints / totalHinted >= 0.25) {
         insights.push(
-            `${formatPct(threeHints / totalHinted)} of attempts used all 3 hints — a guided live walkthrough may help.`
+            `${formatPct((threeHints / totalHinted) * 100)} of attempts used all 3 hints — a guided live walkthrough may help.`
         );
     }
 
@@ -242,7 +246,7 @@ export default function DsaTeacherDashboardPage() {
             .map(([errorType, count]) => ({
                 errorType,
                 count,
-                share: totalErrs > 0 ? count / totalErrs : 0,
+                share: totalErrs > 0 ? (count / totalErrs) * 100 : 0,
             }));
 
         const topLines = [...lineMap.values()]
@@ -646,7 +650,7 @@ export default function DsaTeacherDashboardPage() {
                                                                 }}
                                                             >
                                                                 <SvgBar
-                                                                    ratio={row.passRate}
+                                                                    percent={row.passRate}
                                                                     color="#4ade80"
                                                                     width={72}
                                                                     height={8}
@@ -664,7 +668,7 @@ export default function DsaTeacherDashboardPage() {
                                                                 }}
                                                             >
                                                                 <SvgBar
-                                                                    ratio={row.errorRate}
+                                                                    percent={row.errorRate}
                                                                     color="#f87171"
                                                                     width={72}
                                                                     height={8}
@@ -758,7 +762,7 @@ export default function DsaTeacherDashboardPage() {
                                                                         }}
                                                                     >
                                                                         <SvgBar
-                                                                            ratio={err.share}
+                                                                            percent={err.share}
                                                                             color="#f87171"
                                                                             width={64}
                                                                             height={7}
@@ -880,7 +884,7 @@ export default function DsaTeacherDashboardPage() {
                                                                 <strong>{formatPct(item.ratio)}</strong>
                                                             </div>
                                                             <SvgBar
-                                                                ratio={item.ratio}
+                                                                percent={item.ratio}
                                                                 color={item.color}
                                                                 width={260}
                                                                 height={10}
@@ -937,7 +941,7 @@ export default function DsaTeacherDashboardPage() {
                                                             </span>
                                                             <div style={{ flex: 1 }}>
                                                                 <SvgBar
-                                                                    ratio={count / histMax}
+                                                                    percent={(count / histMax) * 100}
                                                                     color="#fbbf24"
                                                                     width={200}
                                                                     height={10}
