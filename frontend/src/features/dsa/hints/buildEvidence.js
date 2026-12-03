@@ -98,13 +98,14 @@ export function buildEvidence({
     const arrInfo = findArrayInfo(rawVars, lineText);
     if (errorType === "IndexError" && arrInfo) {
       const validRange = arrInfo.arrLen > 0 ? `0-${arrInfo.arrLen - 1}` : "empty";
-      // Mention any bound variable (e.g. hi) that equals arrLen
-      const equalBound = Object.entries(rawVars).find(
+      // Mention any bound variables (e.g. lo, hi) that equal arrLen
+      const equalBounds = Object.entries(rawVars).filter(
         ([k, v]) => typeof v === "number" && v === arrInfo.arrLen && k !== arrInfo.idxVar
       );
-      if (equalBound) {
+      if (equalBounds.length > 0) {
+        const boundStr = equalBounds.map(([k, v]) => `${k} = ${v}`).join(", ");
         facts.push(
-          `At step ${stepIndex + 1}, ${equalBound[0]} = ${equalBound[1]} but ${arrInfo.arrName} has ${arrInfo.arrLen} items (valid indexes ${validRange}).`
+          `At step ${stepIndex + 1}, ${boundStr} but ${arrInfo.arrName} has ${arrInfo.arrLen} items (valid indexes ${validRange}).`
         );
       }
       if (arrInfo.idxVal !== null && arrInfo.idxVal !== undefined) {
@@ -113,7 +114,8 @@ export function buildEvidence({
         );
       }
 
-      const boundName = equalBound ? equalBound[0] : "hi";
+      const upperPref = equalBounds.find(([k]) => /^(hi|high|right|r|end)$/i.test(k));
+      const boundName = upperPref ? upperPref[0] : (equalBounds[0]?.[0] || "hi");
       templates = {
         1: `Look at step ${stepIndex + 1} on line ${line}. What are the valid indexes for \`${arrInfo.arrName}\` when it has ${arrInfo.arrLen} items?`,
         2: `On line ${line} (\`${lineText}\`), \`${arrInfo.idxVar}\` reaches ${arrInfo.idxVal ?? "out of bounds"} (valid range ${validRange}). Check how your upper bound \`${boundName}\` is set.`,
