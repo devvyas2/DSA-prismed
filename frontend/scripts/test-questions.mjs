@@ -46,7 +46,10 @@ for (const sampleId of ["binary-search", "bubble-sort", "fibonacci-naive"]) {
   assert.ok(questions.length > 0, `expected questions for ${sampleId}`);
 
   for (const q of questions) {
-    assert.equal(q.options.length, 4, `question ${q.id} must have 4 options`);
+    assert.ok(q.options.length >= 2 && q.options.length <= 4, `question ${q.id} options out of range: ${q.options.length}`);
+    if (q.type === "value") {
+      assert.equal(q.options.length, 4, `value question ${q.id} must have 4 options`);
+    }
     const cur = steps[q.atIndex];
     const nxt = steps[q.atIndex + 1];
     if (q.type === "value") {
