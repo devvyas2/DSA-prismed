@@ -5,6 +5,25 @@
     "statement": "Given a sorted list of integers and a target value, return the index of target in the list. If target is not present, return -1. Your solution should narrow the search window in O(log n) time.",
     "functionName": "binary_search",
     "watch": ["lo", "hi"],
+    "pattern": "Two Pointers / Halving Search Space",
+    "intuition": "Because the list is sorted, comparing the middle item lets us throw away half the remaining elements on every step. Repeat until the window is empty or the target is found.",
+    "commonMistakes": [
+      "Initializing hi = len(arr) instead of len(arr) - 1, causing an IndexError.",
+      "Setting lo = mid or hi = mid, which causes an infinite loop when two items remain.",
+      "Using while lo < hi instead of lo <= hi and missing a single-element match."
+    ],
+    "edgeCases": [
+      "Empty list [] should immediately return -1.",
+      "Single-element list [4] when target matches or is absent.",
+      "Target smaller than all elements or larger than all elements."
+    ],
+    "revision": [
+      "Input must be sorted beforehand.",
+      "Start with lo = 0 and hi = len(arr) - 1.",
+      "Loop condition is lo <= hi.",
+      "Move past mid: lo = mid + 1 or hi = mid - 1.",
+      "Time O(log n), Space O(1)."
+    ],
     "starterCode": "# Keep the variable names lo and hi so the debugger can track your search window.\ndef binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n",
     "referenceCode": "def binary_search(arr, target):\n    lo, hi = 0, len(arr) - 1\n    while lo <= hi:\n        mid = (lo + hi) // 2\n        if arr[mid] == target:\n            return mid\n        elif arr[mid] < target:\n            lo = mid + 1\n        else:\n            hi = mid - 1\n    return -1\n",
     "bench": {
@@ -29,6 +48,25 @@
     "statement": "Sort a list of numbers in ascending order by repeatedly swapping adjacent elements that are out of order. Return the sorted list.",
     "functionName": "bubble_sort",
     "watch": ["arr"],
+    "pattern": "Nested Loops / Adjacent Swaps",
+    "intuition": "Each pass compares neighbouring pairs and pushes the largest unsorted value to the end like a bubble rising. After n passes, every element sits in its sorted spot.",
+    "commonMistakes": [
+      "Looping j up to n - i instead of n - i - 1, causing arr[j + 1] to go out of bounds.",
+      "Swapping with >= instead of >, which breaks stability for equal values.",
+      "Forgetting to return the list or mutating the caller's list unintentionally."
+    ],
+    "edgeCases": [
+      "Empty list [] or single-element list [5] needs zero swaps.",
+      "Already-sorted list [1, 2, 3, 4] should remain unchanged.",
+      "Reverse-sorted list [5, 4, 3, 2, 1] triggers the worst-case number of swaps."
+    ],
+    "revision": [
+      "Outer loop runs n passes (i from 0 to n - 1).",
+      "Inner loop stops at n - i - 1 because the tail is already sorted.",
+      "Swap arr[j] and arr[j + 1] when arr[j] > arr[j + 1].",
+      "Stable, in-place comparison sort.",
+      "Worst/Average Time O(n^2), Space O(1)."
+    ],
     "starterCode": "# Keep the variable name arr so the debugger can track how the list changes.\ndef bubble_sort(arr):\n    arr = list(arr)\n    n = len(arr)\n    for i in range(n):\n        for j in range(0, n - i - 1):\n            if arr[j] > arr[j + 1]:\n                arr[j], arr[j + 1] = arr[j + 1], arr[j]\n    return arr\n",
     "referenceCode": "def bubble_sort(arr):\n    arr = list(arr)\n    n = len(arr)\n    for i in range(n):\n        for j in range(0, n - i - 1):\n            if arr[j] > arr[j + 1]:\n                arr[j], arr[j + 1] = arr[j + 1], arr[j]\n    return arr\n",
     "bench": {
@@ -53,6 +91,25 @@
     "statement": "Return the largest number in a list of numbers. If the list is empty, return None. Handle negative numbers and duplicates cleanly.",
     "functionName": "find_max",
     "watch": ["best"],
+    "pattern": "Single Pass / Running Extremum",
+    "intuition": "Assume the first element is the largest so far, then scan the rest once and update your best whenever you see a bigger value.",
+    "commonMistakes": [
+      "Initializing best = 0, which returns 0 on a list of all-negative numbers.",
+      "Accessing arr[0] before checking if the list is empty.",
+      "Using >= or forgetting to return best after the loop finishes."
+    ],
+    "edgeCases": [
+      "Empty list [] must return None without crashing.",
+      "All-negative list [-10, -3, -20] must return -3, not 0.",
+      "Duplicate maximums like [4, 9, 9, 2] must return 9."
+    ],
+    "revision": [
+      "Guard empty input first and return None.",
+      "Initialize best = arr[0], never 0.",
+      "Scan remaining elements once comparing x > best.",
+      "Single pass touches each element once.",
+      "Time O(n), Space O(1)."
+    ],
     "starterCode": "# Keep the variable name best so the debugger can track your running maximum.\ndef find_max(arr):\n    if not arr:\n        return None\n    best = arr[0]\n    for x in arr[1:]:\n        if x > best:\n            best = x\n    return best\n",
     "referenceCode": "def find_max(arr):\n    if not arr:\n        return None\n    best = arr[0]\n    for x in arr[1:]:\n        if x > best:\n            best = x\n    return best\n",
     "bench": {
@@ -76,6 +133,25 @@
     "statement": "Compute the n-th Fibonacci number where fib(0) = 0, fib(1) = 1, and fib(n) = fib(n - 1) + fib(n - 2) for n >= 2. Return the integer result.",
     "functionName": "fib",
     "watch": [],
+    "pattern": "Recursion / Overlapping Subproblems",
+    "intuition": "Each Fibonacci number is the sum of the two before it, creating a branching tree of subproblems. Without memoization, the same values like fib(2) are recomputed over and over.",
+    "commonMistakes": [
+      "Missing the base case n == 0, causing infinite recursion into negative numbers.",
+      "Returning 1 for n == 0 instead of 0.",
+      "Recomputing identical subproblems without caching when n grows large."
+    ],
+    "edgeCases": [
+      "n = 0 must return 0.",
+      "n = 1 must return 1.",
+      "Larger n (e.g. n >= 20) grows exponentially without memoization."
+    ],
+    "revision": [
+      "Base cases: fib(0) = 0 and fib(1) = 1.",
+      "Recurrence: fib(n) = fib(n - 1) + fib(n - 2).",
+      "Naive recursion repeats subproblems -> exponential time.",
+      "Memoization with a dict reduces work to O(n).",
+      "Call stack depth is O(n)."
+    ],
     "starterCode": "# Return the n-th Fibonacci number.\ndef fib(n):\n    if n <= 1:\n        return n\n    return fib(n - 1) + fib(n - 2)\n",
     "referenceCode": "def fib(n):\n    if n <= 1:\n        return n\n    return fib(n - 1) + fib(n - 2)\n",
     "bench": {
