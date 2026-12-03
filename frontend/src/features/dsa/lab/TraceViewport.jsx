@@ -1,12 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import * as THREE from "three";
-import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { CSS2DRenderer } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 import GlassPanel from "../../../shared/GlassPanel";
 import { IconHelp, IconRotate } from "../../../shared/Icons";
 import { createArrayScene, getNumericArrays } from "../scenes/arrayScene";
 import { createStackScene } from "../scenes/stackScene";
-import { disposeObject3D } from "../scenes/sceneUtils";
+import { createThreeHost } from "../scenes/threeHost";
 
 function detectRecursion(steps) {
   if (!Array.isArray(steps) || steps.length === 0) return false;
@@ -57,12 +54,9 @@ function summarizeChange(current, previous) {
   return `Line ${current.line} (${current.func === "<module>" ? "module" : current.func})`;
 }
 
-const DEFAULT_CAM_POS = new THREE.Vector3(0, 0.24, 0.62);
-const DEFAULT_CAM_TARGET = new THREE.Vector3(0, 0.08, 0);
-
 export default function TraceViewport({ trace, activeLineText = "" }) {
   const containerRef = useRef(null);
-  const threeRef = useRef(null);
+  const hostRef = useRef(null);
   const sceneCtrlRef = useRef(null);
 
   const steps = trace?.steps;
@@ -92,126 +86,43 @@ export default function TraceViewport({ trace, activeLineText = "" }) {
     }
   }, [numericArrays, selectedArrayName]);
 
-  // Initialize Three.js WebGLRenderer + CSS2DRenderer + OrbitControls once
+  // Initialize shared Three.js host once
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return undefined;
 
-    const width = container.clientWidth || 480;
-    const height = container.clientHeight || 280;
-
-    const scene = new THREE.Scene();
-
-    const camera = new THREE.PerspectiveCamera(42, width / height, 0.04, 10);
-    camera.position.copy(DEFAULT_CAM_POS);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height);
-    renderer.domElement.style.display = "block";
-    renderer.domElement.style.width = "100%";
-    renderer.domElement.style.height = "100%";
-    container.appendChild(renderer.domElement);
-
-    const labelRenderer = new CSS2DRenderer();
-    labelRenderer.setSize(width, height);
-    labelRenderer.domElement.style.position = "absolute";
-    labelRenderer.domElement.style.top = "0";
-    labelRenderer.domElement.style.left = "0";
-    labelRenderer.domElement.style.pointerEvents = "none";
-    container.appendChild(labelRenderer.domElement);
-
-    const controls = new OrbitControls(camera, renderer.domElement);
-    controls.target.copy(DEFAULT_CAM_TARGET);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
-    controls.minDistance = 0.25;
-    controls.maxDistance = 1.8;
-    controls.maxPolarAngle = Math.PI * 0.49;
-    controls.update();
-
-    // Soft lighting
-    const ambient = new THREE.AmbientLight(0xffffff, 0.85);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.15);
-    keyLight.position.set(0.6, 1.2, 0.8);
-    const fillLight = new THREE.DirectionalLight(0x94a3b8, 0.45);
-    fillLight.position.set(-0.6, 0.5, -0.4);
-    scene.add(ambient, keyLight, fillLight);
-
-    // Soft ground grid sitting on y = 0
-    const grid = new THREE.GridHelper(0.9, 12, 0x334155, 0x1e293b);
-    grid.position.y = 0;
-    scene.add(grid);
-
-    threeRef.current = { scene, camera, renderer, labelRenderer, controls };
-
-    const handleResize = () => {
-      if (!container) return;
-      const w = container.clientWidth || 1;
-      const h = container.clientHeight || 1;
-      camera.aspect = w / h;
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-      labelRenderer.setSize(w, h);
-    };
-
-    const observer = new ResizeObserver(handleResize);
-    observer.observe(container);
-
-    let rafId = 0;
-    let lastTime = performance.now();
-    const animate = () => {
-      rafId = requestAnimationFrame(animate);
-      const now = performance.now();
-      const dt = (now - lastTime) / 1000;
-      lastTime = now;
-
+    const host = createThreeHost(container);
+    hostRef.current = host;
+    host.startLoop((dt) => {
       if (sceneCtrlRef.current?.tick) {
         sceneCtrlRef.current.tick(dt);
       }
-      controls.update();
-      renderer.render(scene, camera);
-      labelRenderer.render(scene, camera);
-    };
-    animate();
+    });
 
     return () => {
-      cancelAnimationFrame(rafId);
-      observer.disconnect();
-      controls.dispose();
-
       if (sceneCtrlRef.current) {
-        scene.remove(sceneCtrlRef.current.group);
+        host.scene.remove(sceneCtrlRef.current.group);
         sceneCtrlRef.current.dispose();
         sceneCtrlRef.current = null;
       }
-
-      disposeObject3D(scene);
-      renderer.dispose();
-
-      if (renderer.domElement.parentNode === container) {
-        container.removeChild(renderer.domElement);
-      }
-      if (labelRenderer.domElement.parentNode === container) {
-        container.removeChild(labelRenderer.domElement);
-      }
-      threeRef.current = null;
+      host.dispose();
+      hostRef.current = null;
     };
   }, []);
 
   // Swap active scene factory when activeTab changes
   useEffect(() => {
-    const ctx = threeRef.current;
-    if (!ctx) return;
+    const host = hostRef.current;
+    if (!host) return;
 
     if (sceneCtrlRef.current) {
-      ctx.scene.remove(sceneCtrlRef.current.group);
+      host.scene.remove(sceneCtrlRef.current.group);
       sceneCtrlRef.current.dispose();
       sceneCtrlRef.current = null;
     }
 
     const ctrl = activeTab === "stack" ? createStackScene() : createArrayScene();
-    ctx.scene.add(ctrl.group);
+    host.scene.add(ctrl.group);
     sceneCtrlRef.current = ctrl;
 
     ctrl.update({
@@ -238,11 +149,7 @@ export default function TraceViewport({ trace, activeLineText = "" }) {
   }, [current, previous, stack, vars, selectedArrayName, activeLineText]);
 
   const handleResetCamera = () => {
-    const ctx = threeRef.current;
-    if (!ctx) return;
-    ctx.camera.position.copy(DEFAULT_CAM_POS);
-    ctx.controls.target.copy(DEFAULT_CAM_TARGET);
-    ctx.controls.update();
+    hostRef.current?.resetCamera();
   };
 
   const caption = useMemo(() => summarizeChange(current, previous), [current, previous]);
