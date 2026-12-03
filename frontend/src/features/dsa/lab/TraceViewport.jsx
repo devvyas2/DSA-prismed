@@ -3,26 +3,41 @@ import GlassPanel from "../../../shared/GlassPanel";
 import { IconHelp, IconRotate } from "../../../shared/Icons";
 import { createArrayScene, getNumericArrays } from "../scenes/arrayScene";
 import { createStackScene } from "../scenes/stackScene";
+import { createRecursionTreeScene, getRepeatPaletteHex, MAX_TREE_NODES } from "../scenes/RecursionTreeScene";
 import { createThreeHost } from "../scenes/threeHost";
+import { buildCallTree } from "../trace/buildCallTree";
 
-function detectRecursion(steps) {
-  if (!Array.isArray(steps) || steps.length === 0) return false;
-  const maxDepthByFunc = new Map();
-  for (const s of steps) {
-    if (s.event === "call" && s.func && s.func !== "<module>") {
-      const prev = maxDepthByFunc.get(s.func) || 0;
-      if (s.depth > prev) maxDepthByFunc.set(s.func, s.depth);
-      if (s.depth > 2) return true;
-    }
-  }
-  return false;
+function detectAutoTab(callTree) {
+  if (!callTree || callTree.totalCalls === 0) return "array";
+  if (callTree.maxChildren >= 2) return "tree";
+  // Linear recursion: a function calls another/itself with depth > 1 (at least 2 calls)
+  if (callTree.totalCalls >= 2) return "stack";
+  return "array";
 }
 
-function summarizeChange(current, previous) {
+function formatCallShort(func, vars) {
+  const vals = Object.values(vars || {})
+    .filter((v) => typeof v === "number" || typeof v === "string" || typeof v === "boolean")
+    .slice(0, 2)
+    .map((v) => JSON.stringify(v));
+  return `${func}(${vals.join(", ")})`;
+}
+
+function summarizeChange(current, previous, activeTab) {
   if (!current) return "Run a sample to view the 3D state.";
   if (current.event === "error") {
     return `${current.etype || "Error"} at line ${current.line}: ${current.msg}`;
   }
+
+  if (activeTab === "tree") {
+    if (current.event === "call" && current.func !== "<module>") {
+      return `Call ${formatCallShort(current.func, current.vars)}`;
+    }
+    if (current.event === "return" && current.func !== "<module>") {
+      return `${formatCallShort(current.func, current.vars)} returned ${JSON.stringify(current.ret)}`;
+    }
+  }
+
   if (current.event === "return" && current.func !== "<module>") {
     return `${current.func}() returned ${JSON.stringify(current.ret)}`;
   }
@@ -54,30 +69,47 @@ function summarizeChange(current, previous) {
   return `Line ${current.line} (${current.func === "<module>" ? "module" : current.func})`;
 }
 
-export default function TraceViewport({ trace, activeLineText = "" }) {
+export default function TraceViewport({ trace, activeLineText = "", forcedTab = null, title = null }) {
   const containerRef = useRef(null);
   const hostRef = useRef(null);
   const sceneCtrlRef = useRef(null);
 
   const steps = trace?.steps;
+  const stepIndex = trace?.index ?? 0;
   const current = trace?.current || null;
   const previous = trace?.previous || null;
   const stack = trace?.stack;
   const vars = current?.vars;
 
-  const hasRecursion = useMemo(() => detectRecursion(steps || []), [steps]);
-  const [activeTab, setActiveTab] = useState("array");
+  const callTree = useMemo(() => buildCallTree(steps || []), [steps]);
+  const autoTab = useMemo(() => detectAutoTab(callTree), [callTree]);
+  const [activeTab, setActiveTab] = useState(forcedTab || "array");
   const [selectedArrayName, setSelectedArrayName] = useState("");
+  const [mergeRepeats, setMergeRepeats] = useState(false);
   const [showLegend, setShowLegend] = useState(false);
 
   const numericArrays = useMemo(() => getNumericArrays(vars || {}), [vars]);
 
+  const repeatedEntries = useMemo(
+    () =>
+      Object.entries(callTree.keyCounts)
+        .filter(([, count]) => count > 1)
+        .sort((a, b) => b[1] - a[1]),
+    [callTree.keyCounts]
+  );
+  const repeatedKeys = useMemo(() => repeatedEntries.map(([k]) => k), [repeatedEntries]);
+
   // Auto-select tab when a new trace loads
   useEffect(() => {
-    if (steps && steps.length > 0) {
-      setActiveTab(hasRecursion ? "stack" : "array");
+    if (forcedTab) {
+      setActiveTab(forcedTab);
+      return;
     }
-  }, [steps, hasRecursion]);
+    if (steps && steps.length > 0) {
+      setActiveTab(autoTab);
+      setMergeRepeats(false);
+    }
+  }, [steps, autoTab, forcedTab]);
 
   // Keep selected array name valid
   useEffect(() => {
@@ -121,17 +153,26 @@ export default function TraceViewport({ trace, activeLineText = "" }) {
       sceneCtrlRef.current = null;
     }
 
-    const ctrl = activeTab === "stack" ? createStackScene() : createArrayScene();
+    const ctrl =
+      activeTab === "tree"
+        ? createRecursionTreeScene()
+        : activeTab === "stack"
+        ? createStackScene()
+        : createArrayScene();
+
     host.scene.add(ctrl.group);
     sceneCtrlRef.current = ctrl;
 
     ctrl.update({
+      steps: steps || [],
+      stepIndex,
       current,
       previous,
       stack: stack || [],
       vars: vars || {},
       selectedArrayName,
       activeLineText,
+      mergeRepeats,
     });
   }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -139,20 +180,26 @@ export default function TraceViewport({ trace, activeLineText = "" }) {
   useEffect(() => {
     if (!sceneCtrlRef.current) return;
     sceneCtrlRef.current.update({
+      steps: steps || [],
+      stepIndex,
       current,
       previous,
       stack: stack || [],
       vars: vars || {},
       selectedArrayName,
       activeLineText,
+      mergeRepeats,
     });
-  }, [current, previous, stack, vars, selectedArrayName, activeLineText]);
+  }, [steps, stepIndex, current, previous, stack, vars, selectedArrayName, activeLineText, mergeRepeats]);
 
   const handleResetCamera = () => {
     hostRef.current?.resetCamera();
   };
 
-  const caption = useMemo(() => summarizeChange(current, previous), [current, previous]);
+  const caption = useMemo(
+    () => summarizeChange(current, previous, activeTab),
+    [current, previous, activeTab]
+  );
 
   return (
     <GlassPanel
@@ -163,7 +210,7 @@ export default function TraceViewport({ trace, activeLineText = "" }) {
         gap: "var(--space-2)",
       }}
     >
-      {/* Top Bar: Tabs + Array Selector + Reset & Legend */}
+      {/* Top Bar: Tabs (or Title) + Controls */}
       <div
         style={{
           display: "flex",
@@ -173,41 +220,46 @@ export default function TraceViewport({ trace, activeLineText = "" }) {
           gap: "var(--space-2)",
         }}
       >
-        <div
-          style={{
-            display: "inline-flex",
-            padding: "2px",
-            borderRadius: "var(--radius)",
-            background: "var(--surface-0)",
-            border: "1px solid var(--border)",
-          }}
-        >
-          {[
-            { id: "array", label: "Array" },
-            { id: "stack", label: "Stack" },
-          ].map((tab) => {
-            const isActive = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setActiveTab(tab.id)}
-                className="glass-control"
-                style={{
-                  padding: "4px 12px",
-                  fontSize: "12px",
-                  fontWeight: isActive ? 600 : 500,
-                  background: isActive ? "var(--accent-soft)" : "transparent",
-                  color: isActive ? "var(--accent-hover)" : "var(--text-muted)",
-                  border: "none",
-                  borderRadius: "8px",
-                }}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
-        </div>
+        {title ? (
+          <span style={{ fontSize: "13px", fontWeight: 700, color: "var(--text)" }}>{title}</span>
+        ) : (
+          <div
+            style={{
+              display: "inline-flex",
+              padding: "2px",
+              borderRadius: "var(--radius)",
+              background: "var(--surface-0)",
+              border: "1px solid var(--border)",
+            }}
+          >
+            {[
+              { id: "array", label: "Array" },
+              { id: "stack", label: "Stack" },
+              { id: "tree", label: "Tree" },
+            ].map((tab) => {
+              const isActive = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActiveTab(tab.id)}
+                  className="glass-control"
+                  style={{
+                    padding: "4px 12px",
+                    fontSize: "12px",
+                    fontWeight: isActive ? 600 : 500,
+                    background: isActive ? "var(--accent-soft)" : "transparent",
+                    color: isActive ? "var(--accent-hover)" : "var(--text-muted)",
+                    border: "none",
+                    borderRadius: "8px",
+                  }}
+                >
+                  {tab.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
 
         <div style={{ display: "flex", alignItems: "center", gap: "var(--space-2)" }}>
           {activeTab === "array" && numericArrays.length > 1 && (
@@ -233,6 +285,23 @@ export default function TraceViewport({ trace, activeLineText = "" }) {
             </select>
           )}
 
+          {activeTab === "tree" && (
+            <button
+              type="button"
+              onClick={() => setMergeRepeats((m) => !m)}
+              className="glass-control"
+              style={{
+                padding: "4px 10px",
+                fontSize: "11px",
+                background: mergeRepeats ? "var(--accent-soft)" : "var(--surface-2)",
+                borderColor: mergeRepeats ? "var(--accent)" : "var(--border)",
+                color: mergeRepeats ? "var(--accent-hover)" : "var(--text-secondary)",
+              }}
+            >
+              {mergeRepeats ? "Split tree" : "Merge repeats"}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={handleResetCamera}
@@ -254,7 +323,7 @@ export default function TraceViewport({ trace, activeLineText = "" }) {
               color: showLegend ? "var(--accent-hover)" : "var(--text-muted)",
               borderColor: showLegend ? "var(--accent)" : "var(--border)",
             }}
-            title="Pointer color legend"
+            title="Color legend"
           >
             <IconHelp size={12} />
             <span>Legend</span>
@@ -277,22 +346,47 @@ export default function TraceViewport({ trace, activeLineText = "" }) {
             color: "var(--text-secondary)",
           }}
         >
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
-            <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#06b6d4" }} />
-            lo / left / i
-          </span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
-            <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#f59e0b" }} />
-            mid / curr / active
-          </span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
-            <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#10b981" }} />
-            hi / right / j
-          </span>
-          <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
-            <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#ef4444" }} />
-            out of range / error
-          </span>
+          {activeTab === "tree" ? (
+            <>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#f59e0b" }} />
+                active / unreturned
+              </span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#10b981" }} />
+                returned
+              </span>
+              {repeatedEntries.map(([key, count]) => {
+                const hex = getRepeatPaletteHex(key, repeatedKeys);
+                const colorCss = `#${(hex ?? 0xf59e0b).toString(16).padStart(6, "0")}`;
+                return (
+                  <span key={key} style={{ display: "inline-flex", alignItems: "center", gap: "5px", fontFamily: "var(--font-mono)" }}>
+                    <span style={{ width: 8, height: 8, borderRadius: "50%", background: colorCss }} />
+                    {key} x{count}
+                  </span>
+                );
+              })}
+            </>
+          ) : (
+            <>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#06b6d4" }} />
+                lo / left / i
+              </span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#f59e0b" }} />
+                mid / curr / active
+              </span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#10b981" }} />
+                hi / right / j
+              </span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
+                <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#ef4444" }} />
+                out of range / error
+              </span>
+            </>
+          )}
         </div>
       )}
 
@@ -310,6 +404,13 @@ export default function TraceViewport({ trace, activeLineText = "" }) {
         }}
       />
 
+      {/* Cap note for large traces */}
+      {activeTab === "tree" && callTree.totalCalls > MAX_TREE_NODES && (
+        <div style={{ fontSize: "11px", color: "var(--accent-hover)" }}>
+          Showing first {MAX_TREE_NODES} calls
+        </div>
+      )}
+
       {/* One-line "what changed" caption */}
       <div
         style={{
@@ -325,6 +426,42 @@ export default function TraceViewport({ trace, activeLineText = "" }) {
       >
         {caption}
       </div>
+
+      {/* Tree Stats Card */}
+      {activeTab === "tree" && callTree.totalCalls > 0 && (
+        <div
+          style={{
+            display: "flex",
+            flexWrap: "wrap",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: "var(--space-2)",
+            padding: "var(--space-2) var(--space-3)",
+            background: "var(--surface-0)",
+            border: "1px solid var(--border)",
+            borderRadius: "var(--radius)",
+            fontSize: "12px",
+          }}
+        >
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "var(--space-3)", fontFamily: "var(--font-mono)" }}>
+            <span>
+              <strong style={{ color: "var(--text)" }}>{callTree.totalCalls}</strong>{" "}
+              <span style={{ color: "var(--text-muted)" }}>calls</span>
+            </span>
+            <span>
+              <strong style={{ color: "var(--accent-secondary)" }}>{callTree.uniqueSubproblems}</strong>{" "}
+              <span style={{ color: "var(--text-muted)" }}>unique</span>
+            </span>
+            <span>
+              <strong style={{ color: "var(--accent-hover)" }}>{callTree.repeatedCalls}</strong>{" "}
+              <span style={{ color: "var(--text-muted)" }}>repeated</span>
+            </span>
+          </div>
+          <span style={{ color: "var(--text-secondary)" }}>
+            {callTree.repeatPercent}% of these calls repeat work.
+          </span>
+        </div>
+      )}
     </GlassPanel>
   );
 }

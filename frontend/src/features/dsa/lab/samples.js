@@ -36,14 +36,41 @@ result = binary_search([1, 3, 5, 7, 9, 11], 100)
 `,
   },
   {
-    id: "recursive-fibonacci",
-    name: "Recursive Fibonacci",
+    id: "fibonacci-naive",
+    name: "Fibonacci (naive)",
     code: `def fib(n):
     if n <= 1:
         return n
     return fib(n - 1) + fib(n - 2)
 
 result = fib(5)
+`,
+  },
+  {
+    id: "fibonacci-memo",
+    name: "Fibonacci (memo with dict)",
+    code: `memo = {}
+
+def fib(n):
+    if n in memo:
+        return memo[n]
+    if n <= 1:
+        return n
+    memo[n] = fib(n - 1) + fib(n - 2)
+    return memo[n]
+
+result = fib(5)
+`,
+  },
+  {
+    id: "factorial",
+    name: "Factorial",
+    code: `def factorial(n):
+    if n <= 1:
+        return 1
+    return n * factorial(n - 1)
+
+result = factorial(5)
 `,
   },
   {

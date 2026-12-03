@@ -5,6 +5,8 @@ import { IconAlert } from "../../../shared/Icons";
 import { DSA_SAMPLES } from "./samples";
 import { useTrace } from "./useTrace";
 import TraceViewport from "./TraceViewport";
+import { runTrace } from "../tracer/runTrace";
+import { buildCallTree } from "../trace/buildCallTree";
 
 function formatVal(v) {
   if (v === undefined) return "undefined";
@@ -16,6 +18,9 @@ export default function DsaLabRunnerPage() {
   const [sampleId, setSampleId] = useState(DSA_SAMPLES[0].id);
   const [code, setCode] = useState(DSA_SAMPLES[0].code);
   const [isEditing, setIsEditing] = useState(true);
+  const [compareMode, setCompareMode] = useState(false);
+  const [memoSteps, setMemoSteps] = useState([]);
+  const [comparing, setComparing] = useState(false);
 
   const trace = useTrace();
   const {
@@ -56,17 +61,44 @@ export default function DsaLabRunnerPage() {
     setSampleId(id);
     setCode(sample.code);
     setIsEditing(true);
+    setCompareMode(false);
+    setMemoSteps([]);
     reset();
   };
 
   const handleRun = async () => {
+    setCompareMode(false);
+    setMemoSteps([]);
     const result = await run(code);
     if (result && result.length > 0) {
       setIsEditing(false);
     }
   };
 
+  const handleCompareMemo = async () => {
+    const naive = DSA_SAMPLES.find((s) => s.id === "fibonacci-naive");
+    const memo = DSA_SAMPLES.find((s) => s.id === "fibonacci-memo");
+    if (!naive || !memo) return;
+    setComparing(true);
+    try {
+      const [naiveResult, memoResult] = await Promise.all([
+        run(naive.code),
+        runTrace(memo.code),
+      ]);
+      if (naiveResult.length > 0) {
+        setCode(naive.code);
+        setIsEditing(false);
+        setMemoSteps(memoResult);
+        setCompareMode(true);
+      }
+    } finally {
+      setComparing(false);
+    }
+  };
+
   const handleEditMode = () => {
+    setCompareMode(false);
+    setMemoSteps([]);
     reset();
     setIsEditing(true);
   };
@@ -102,6 +134,21 @@ export default function DsaLabRunnerPage() {
     const mult = (450 / speed).toFixed(1);
     return `${mult}x`;
   }, [speed]);
+
+  const memoTrace = useMemo(() => {
+    if (!compareMode || memoSteps.length === 0) return null;
+    const clampedIdx = Math.min(index, memoSteps.length - 1);
+    return {
+      steps: memoSteps,
+      index: clampedIdx,
+      current: memoSteps[clampedIdx] || null,
+      previous: clampedIdx > 0 ? memoSteps[clampedIdx - 1] : null,
+      stack: [],
+    };
+  }, [compareMode, memoSteps, index]);
+
+  const naiveCallsCount = useMemo(() => buildCallTree(steps).totalCalls, [steps]);
+  const memoCallsCount = useMemo(() => buildCallTree(memoSteps).totalCalls, [memoSteps]);
 
   return (
     <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
@@ -168,6 +215,22 @@ export default function DsaLabRunnerPage() {
             >
               {loading ? "Loading..." : "Run"}
             </button>
+
+            {sampleId === "fibonacci-naive" && (
+              <button
+                type="button"
+                onClick={handleCompareMemo}
+                disabled={loading || comparing}
+                className="glass-control glass-btn-spark"
+                style={{
+                  padding: "7px 12px",
+                  fontSize: "12px",
+                  opacity: loading || comparing ? 0.65 : 1,
+                }}
+              >
+                {comparing ? "Comparing..." : "Compare with memo"}
+              </button>
+            )}
 
             {hasTrace && (
               <button
@@ -295,6 +358,55 @@ export default function DsaLabRunnerPage() {
             }}
           >
             {runError}
+          </GlassPanel>
+        )}
+
+        {/* Memoization Side-by-Side Comparison */}
+        {compareMode && hasTrace && memoTrace && (
+          <GlassPanel style={{ padding: "var(--space-4)", display: "flex", flexDirection: "column", gap: "var(--space-3)" }}>
+            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "var(--space-2)" }}>
+              <span style={{ fontSize: "14px", fontWeight: 700, color: "var(--text)" }}>
+                Memoization Comparison
+              </span>
+              <span style={{ fontFamily: "var(--font-mono)", fontSize: "13px", color: "var(--accent-hover)" }}>
+                {naiveCallsCount} calls vs {memoCallsCount} calls
+              </span>
+            </div>
+
+            {/* Simple Comparison Bar */}
+            <div style={{ display: "flex", flexDirection: "column", gap: "6px", fontSize: "12px", fontFamily: "var(--font-mono)" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <span style={{ width: "70px", color: "var(--text-muted)" }}>Naive</span>
+                <div style={{ flex: 1, height: "8px", background: "var(--surface-0)", borderRadius: "4px", overflow: "hidden" }}>
+                  <div style={{ width: "100%", height: "100%", background: "#f59e0b" }} />
+                </div>
+                <span style={{ width: "56px", textAlign: "right", color: "var(--text)" }}>{naiveCallsCount}</span>
+              </div>
+              <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                <span style={{ width: "70px", color: "var(--text-muted)" }}>Memo</span>
+                <div style={{ flex: 1, height: "8px", background: "var(--surface-0)", borderRadius: "4px", overflow: "hidden" }}>
+                  <div
+                    style={{
+                      width: `${naiveCallsCount > 0 ? Math.round((memoCallsCount / naiveCallsCount) * 100) : 0}%`,
+                      height: "100%",
+                      background: "#10b981",
+                    }}
+                  />
+                </div>
+                <span style={{ width: "56px", textAlign: "right", color: "#34d399" }}>{memoCallsCount}</span>
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: "grid",
+                gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+                gap: "var(--space-3)",
+              }}
+            >
+              <TraceViewport trace={trace} forcedTab="tree" title={`Naive (${naiveCallsCount} calls)`} />
+              <TraceViewport trace={memoTrace} forcedTab="tree" title={`Memoized (${memoCallsCount} calls)`} />
+            </div>
           </GlassPanel>
         )}
 
