@@ -618,7 +618,11 @@ export default function DsaLabRunnerPage() {
 
           {/* Right: TraceViewport Slot + Predict Card + State Panel */}
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
-            <TraceViewport trace={trace} activeLineText={activeLineText} />
+            <TraceViewport
+              trace={trace}
+              activeLineText={activeLineText}
+              pendingLineText={trace.current?.line ? codeLines[trace.current.line - 1] || "" : ""}
+            />
 
             {hasTrace && hasTraceError && (
               <HintLadder

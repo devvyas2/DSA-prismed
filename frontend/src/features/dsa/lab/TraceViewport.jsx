@@ -6,13 +6,17 @@ import { createStackScene } from "../scenes/stackScene";
 import { createRecursionTreeScene, getRepeatPaletteHex, MAX_TREE_NODES } from "../scenes/RecursionTreeScene";
 import { createLinkedListScene } from "../scenes/LinkedListScene";
 import { createTreeScene } from "../scenes/TreeScene";
-import { collectNodes, detectStructures } from "../scenes/detect";
+import { createGraphScene } from "../scenes/GraphScene";
+import { createGridScene } from "../scenes/GridScene";
+import { collectNodes, detectStructures, guessGraphRoles } from "../scenes/detect";
 import { createThreeHost } from "../scenes/threeHost";
 import { buildCallTree } from "../trace/buildCallTree";
 
 function detectAutoTab(callTree, detectedStructures, hasNumericArrays) {
   if (detectedStructures?.some((d) => d.kind === "linkedlist")) return "linkedlist";
   if (detectedStructures?.some((d) => d.kind === "bintree" || d.kind === "tree")) return "tree";
+  if (detectedStructures?.some((d) => d.kind === "graph")) return "graph";
+  if (detectedStructures?.some((d) => d.kind === "grid")) return "grid";
   if (callTree && callTree.maxChildren >= 2) return "calltree";
   if (callTree && callTree.totalCalls >= 2) return "stack";
   if (hasNumericArrays) return "array";
@@ -116,7 +120,13 @@ function summarizeChange(current, previous, activeTab) {
   return `Line ${current.line} (${current.func === "<module>" ? "module" : current.func})`;
 }
 
-export default function TraceViewport({ trace, activeLineText = "", forcedTab = null, title = null }) {
+export default function TraceViewport({
+  trace,
+  activeLineText = "",
+  pendingLineText = "",
+  forcedTab = null,
+  title = null,
+}) {
   const containerRef = useRef(null);
   const hostRef = useRef(null);
   const sceneCtrlRef = useRef(null);
@@ -130,6 +140,63 @@ export default function TraceViewport({ trace, activeLineText = "", forcedTab = 
 
   const callTree = useMemo(() => buildCallTree(steps || []), [steps]);
   const detectedStructures = useMemo(() => detectStructures(steps || []), [steps]);
+  const graphStruct = useMemo(
+    () => detectedStructures.find((d) => d.kind === "graph") || null,
+    [detectedStructures]
+  );
+  const guessedRoles = useMemo(
+    () => guessGraphRoles(steps || [], graphStruct?.varNames || []),
+    [steps, graphStruct]
+  );
+  const rolesStorageKey = useMemo(() => {
+    const sig = [
+      ...(graphStruct?.varNames || []),
+      ...guessedRoles.candidates.slice(0, 8),
+    ].join(",");
+    return sig ? `dsa.graphRoles.${sig}` : "";
+  }, [graphStruct, guessedRoles.candidates]);
+
+  const [roleOverrides, setRoleOverrides] = useState({});
+  const [showRolesPanel, setShowRolesPanel] = useState(false);
+  const [showDependencies, setShowDependencies] = useState(true);
+
+  useEffect(() => {
+    if (!rolesStorageKey) {
+      setRoleOverrides({});
+      return;
+    }
+    try {
+      const raw = window.localStorage.getItem(rolesStorageKey);
+      setRoleOverrides(raw ? JSON.parse(raw) : {});
+    } catch {
+      setRoleOverrides({});
+    }
+  }, [rolesStorageKey]);
+
+  const effectiveGraphRoles = useMemo(
+    () => ({
+      visited: roleOverrides.visited ?? guessedRoles.visited,
+      frontier: roleOverrides.frontier ?? guessedRoles.frontier,
+      current: roleOverrides.current ?? guessedRoles.current,
+      extra: roleOverrides.extra ?? guessedRoles.extra,
+    }),
+    [roleOverrides, guessedRoles]
+  );
+
+  const updateRoleOverride = (roleKey, value) => {
+    setRoleOverrides((prev) => {
+      const next = { ...prev, [roleKey]: value };
+      if (rolesStorageKey) {
+        try {
+          window.localStorage.setItem(rolesStorageKey, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+      }
+      return next;
+    });
+  };
+
   const hasAnyNumericArray = useMemo(
     () => (steps || []).some((s) => getNumericArrays(s?.vars || {}).length > 0),
     [steps]
@@ -151,6 +218,12 @@ export default function TraceViewport({ trace, activeLineText = "", forcedTab = 
     }
     if (detectedStructures.some((d) => d.kind === "bintree" || d.kind === "tree")) {
       tabs.push({ id: "tree", label: "Tree" });
+    }
+    if (detectedStructures.some((d) => d.kind === "graph")) {
+      tabs.push({ id: "graph", label: "Graph" });
+    }
+    if (detectedStructures.some((d) => d.kind === "grid")) {
+      tabs.push({ id: "grid", label: "Grid" });
     }
     if (tabs.length === 0) {
       tabs.push({ id: "array", label: "Array" }, { id: "stack", label: "Stack" });
@@ -239,6 +312,10 @@ export default function TraceViewport({ trace, activeLineText = "", forcedTab = 
         ? createLinkedListScene()
         : activeTab === "tree"
         ? createTreeScene()
+        : activeTab === "graph"
+        ? createGraphScene()
+        : activeTab === "grid"
+        ? createGridScene()
         : activeTab === "stack"
         ? createStackScene()
         : createArrayScene();
@@ -255,8 +332,11 @@ export default function TraceViewport({ trace, activeLineText = "", forcedTab = 
       vars: vars || {},
       selectedArrayName,
       activeLineText,
+      pendingLineText,
       lineText: activeLineText,
       mergeRepeats,
+      graphRoles: effectiveGraphRoles,
+      showDependencies,
     });
   }, [activeTab]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -272,10 +352,26 @@ export default function TraceViewport({ trace, activeLineText = "", forcedTab = 
       vars: vars || {},
       selectedArrayName,
       activeLineText,
+      pendingLineText,
       lineText: activeLineText,
       mergeRepeats,
+      graphRoles: effectiveGraphRoles,
+      showDependencies,
     });
-  }, [steps, stepIndex, current, previous, stack, vars, selectedArrayName, activeLineText, mergeRepeats]);
+  }, [
+    steps,
+    stepIndex,
+    current,
+    previous,
+    stack,
+    vars,
+    selectedArrayName,
+    activeLineText,
+    pendingLineText,
+    mergeRepeats,
+    effectiveGraphRoles,
+    showDependencies,
+  ]);
 
   const handleResetCamera = () => {
     hostRef.current?.resetCamera();
@@ -384,6 +480,40 @@ export default function TraceViewport({ trace, activeLineText = "", forcedTab = 
             </button>
           )}
 
+          {activeTab === "graph" && (
+            <button
+              type="button"
+              onClick={() => setShowRolesPanel((v) => !v)}
+              className="glass-control"
+              style={{
+                padding: "4px 10px",
+                fontSize: "11px",
+                background: showRolesPanel ? "var(--accent-soft)" : "var(--surface-2)",
+                borderColor: showRolesPanel ? "var(--accent)" : "var(--border)",
+                color: showRolesPanel ? "var(--accent-hover)" : "var(--text-secondary)",
+              }}
+            >
+              Roles
+            </button>
+          )}
+
+          {activeTab === "grid" && (
+            <button
+              type="button"
+              onClick={() => setShowDependencies((v) => !v)}
+              className="glass-control"
+              style={{
+                padding: "4px 10px",
+                fontSize: "11px",
+                background: showDependencies ? "var(--accent-soft)" : "var(--surface-2)",
+                borderColor: showDependencies ? "var(--accent)" : "var(--border)",
+                color: showDependencies ? "var(--accent-hover)" : "var(--text-secondary)",
+              }}
+            >
+              {showDependencies ? "Show dependencies: On" : "Show dependencies: Off"}
+            </button>
+          )}
+
           <button
             type="button"
             onClick={handleResetCamera}
@@ -412,6 +542,53 @@ export default function TraceViewport({ trace, activeLineText = "", forcedTab = 
           </button>
         </div>
       </div>
+
+      {/* Graph Roles Dropdown Panel */}
+      {activeTab === "graph" && showRolesPanel && (
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))",
+            gap: "var(--space-2)",
+            padding: "var(--space-2) var(--space-3)",
+            background: "var(--surface-0)",
+            border: "1px solid var(--border)",
+            borderRadius: "var(--radius)",
+            fontSize: "11px",
+          }}
+        >
+          {[
+            { key: "visited", label: "Visited" },
+            { key: "frontier", label: "Frontier" },
+            { key: "current", label: "Current" },
+            { key: "extra", label: "Extra label" },
+          ].map((role) => (
+            <label key={role.key} style={{ display: "flex", flexDirection: "column", gap: "3px", color: "var(--text-muted)" }}>
+              <span>{role.label}</span>
+              <select
+                value={effectiveGraphRoles[role.key] || ""}
+                onChange={(e) => updateRoleOverride(role.key, e.target.value)}
+                style={{
+                  padding: "3px 6px",
+                  background: "var(--surface-2)",
+                  border: "1px solid var(--border)",
+                  borderRadius: "6px",
+                  color: "var(--text)",
+                  fontSize: "11px",
+                  fontFamily: "var(--font-mono)",
+                }}
+              >
+                <option value="">(none)</option>
+                {guessedRoles.candidates.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+        </div>
+      )}
 
       {/* Legend Popover */}
       {showLegend && (

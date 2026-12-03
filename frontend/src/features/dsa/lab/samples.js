@@ -226,4 +226,110 @@ root = TreeNode(10, TreeNode(5, TreeNode(2), TreeNode(7)), TreeNode(15, None, Tr
 depth = max_depth(root)
 `,
   },
+  {
+    id: "bfs-graph",
+    name: "BFS on a graph",
+    code: `from collections import deque
+
+graph = {
+    "A": ["B", "C"],
+    "B": ["D", "E"],
+    "C": ["F", "G"],
+    "D": [],
+    "E": ["F"],
+    "F": [],
+    "G": [],
+}
+
+def bfs(graph, start):
+    visited = {start}
+    q = deque([start])
+    order = []
+    while q:
+        u = q.popleft()
+        order.append(u)
+        for nb in graph[u]:
+            if nb not in visited:
+                visited.add(nb)
+                q.append(nb)
+    return order
+
+res = bfs(graph, "A")
+`,
+  },
+  {
+    id: "dfs-recursive",
+    name: "DFS recursive",
+    code: `graph = {
+    "A": ["B", "C"],
+    "B": ["D", "E"],
+    "C": ["F"],
+    "D": [],
+    "E": ["F"],
+    "F": [],
+}
+
+visited = set()
+
+def dfs(u):
+    visited.add(u)
+    for nb in graph[u]:
+        if nb not in visited:
+            dfs(nb)
+
+dfs("A")
+`,
+  },
+  {
+    id: "lcs-table",
+    name: "LCS table",
+    code: `def lcs(a, b):
+    m, n = len(a), len(b)
+    dp = [[0] * (n + 1) for _ in range(m + 1)]
+    for i in range(1, m + 1):
+        for j in range(1, n + 1):
+            if a[i - 1] == b[j - 1]:
+                dp[i][j] = dp[i - 1][j - 1] + 1
+            else:
+                dp[i][j] = max(dp[i - 1][j], dp[i][j - 1])
+    return dp[m][n]
+
+a = "ABCD"
+b = "AEBD"
+ans = lcs(a, b)
+`,
+  },
+  {
+    id: "knapsack-table",
+    name: "0/1 Knapsack table",
+    code: `def knapsack(weights, values, cap):
+    n = len(weights)
+    dp = [[0] * (cap + 1) for _ in range(n + 1)]
+    for i in range(1, n + 1):
+        w = weights[i - 1]
+        v = values[i - 1]
+        for c in range(1, cap + 1):
+            if w <= c:
+                dp[i][c] = max(dp[i - 1][c], dp[i - 1][c - w] + v)
+            else:
+                dp[i][c] = dp[i - 1][c]
+    return dp[n][cap]
+
+ans = knapsack([1, 2, 3], [6, 10, 12], 5)
+`,
+  },
+  {
+    id: "climbing-stairs",
+    name: "Climbing stairs (1D dp)",
+    code: `def climb_stairs(n):
+    dp = [0] * (n + 1)
+    dp[0] = 1
+    dp[1] = 1
+    for i in range(2, n + 1):
+        dp[i] = dp[i - 1] + dp[i - 2]
+    return dp[n]
+
+ans = climb_stairs(5)
+`,
+  },
 ];
