@@ -15,6 +15,8 @@ import DsaArTestPage from "./features/dsa/ar/DsaArTestPage";
 import DsaChallengePage from "./features/dsa/challenge/DsaChallengePage";
 import NotesListPage from "./features/dsa/notes/NotesListPage";
 import NotesDetailPage from "./features/dsa/notes/NotesDetailPage";
+import DsaTeacherCreatePage from "./features/dsa/teacher/DsaTeacherCreatePage";
+import DsaTeacherDashboardPage from "./features/dsa/teacher/DsaTeacherDashboardPage";
 import NotFoundPage from "./pages/NotFoundPage";
 
 function DsaSyncMount() {
@@ -44,6 +46,8 @@ export default function App() {
           <Route path="/dsa/challenge" element={<DsaChallengePage />} />
           <Route path="/dsa/notes" element={<NotesListPage />} />
           <Route path="/dsa/notes/:id" element={<NotesDetailPage />} />
+          <Route path="/dsa/teacher" element={<DsaTeacherCreatePage />} />
+          <Route path="/dsa/teacher/:code" element={<DsaTeacherDashboardPage />} />
           <Route path="/dsa/*" element={<DsaLabPage />} />
           <Route path="/topics/:id" element={<TopicPage />} />
           <Route path="/topics/:id/quiz" element={<QuizPage />} />
