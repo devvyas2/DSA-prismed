@@ -1,4 +1,4 @@
-import { buildCallTree } from "../trace/buildCallTree";
+import { buildCallTree } from "../trace/buildCallTree.js";
 
 export const MAX_DRYRUN_ROWS = 200;
 
