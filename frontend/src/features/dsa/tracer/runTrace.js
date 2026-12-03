@@ -27,7 +27,7 @@ function loadScript(src) {
   });
 }
 
-async function getPyodide() {
+export async function getPyodide() {
   if (!pyodidePromise) {
     pyodidePromise = (async () => {
       await loadScript(`${PYODIDE_BASE}pyodide.js`);
