@@ -96,6 +96,20 @@ button {
   }
 }
 
+/* Mobile bottom sheet for Predict Mode card so it never covers the 3D view */
+@media (max-width: 768px) {
+  .predict-sheet-mobile {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 60;
+    max-height: 46vh;
+    overflow-y: auto;
+    box-shadow: var(--shadow-md);
+  }
+}
+
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
   width: 8px;

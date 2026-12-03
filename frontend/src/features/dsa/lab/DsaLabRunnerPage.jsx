@@ -7,6 +7,9 @@ import { useTrace } from "./useTrace";
 import TraceViewport from "./TraceViewport";
 import { runTrace } from "../tracer/runTrace";
 import { buildCallTree } from "../trace/buildCallTree";
+import { usePredict } from "../predict/usePredict";
+import PredictCard from "../predict/PredictCard";
+import { useLoyalty } from "../../../shared/LoyaltyContext";
 
 function formatVal(v) {
   if (v === undefined) return "undefined";
@@ -21,8 +24,11 @@ export default function DsaLabRunnerPage() {
   const [compareMode, setCompareMode] = useState(false);
   const [memoSteps, setMemoSteps] = useState([]);
   const [comparing, setComparing] = useState(false);
+  const [predictMaxIndex, setPredictMaxIndex] = useState(null);
+  const [lastEarnedXp, setLastEarnedXp] = useState(0);
 
-  const trace = useTrace();
+  const { triggerReward } = useLoyalty();
+  const trace = useTrace({ maxIndex: predictMaxIndex });
   const {
     steps,
     index,
@@ -38,9 +44,25 @@ export default function DsaLabRunnerPage() {
     prev,
     seek,
     togglePlay,
+    setPlaying,
     setSpeed,
     reset,
   } = trace;
+
+  const predict = usePredict({
+    steps,
+    sourceCode: code,
+    sampleId,
+    currentIndex: index,
+    onAwardXp: (amount, key) => {
+      setLastEarnedXp(amount);
+      triggerReward("dsa_predict", key, amount);
+    },
+  });
+
+  useEffect(() => {
+    setPredictMaxIndex(predict.maxIndex);
+  }, [predict.maxIndex]);
 
   const hasTrace = steps.length > 0 && !isEditing;
 
@@ -54,6 +76,7 @@ export default function DsaLabRunnerPage() {
 
   const codeLines = useMemo(() => code.replace(/\r\n/g, "\n").split("\n"), [code]);
   const activeLineText = activeLine ? codeLines[activeLine - 1] || "" : "";
+  const pendingLine = predict.enabled && predict.pending ? steps[predict.pending.atIndex]?.line || null : null;
 
   const handleSelectSample = (id) => {
     const sample = DSA_SAMPLES.find((s) => s.id === id);
@@ -230,6 +253,41 @@ export default function DsaLabRunnerPage() {
               >
                 {comparing ? "Comparing..." : "Compare with memo"}
               </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => predict.setEnabled((e) => !e)}
+              className="glass-control"
+              style={{
+                padding: "7px 12px",
+                fontSize: "12px",
+                background: predict.enabled ? "var(--accent-secondary-soft)" : "var(--surface-2)",
+                borderColor: predict.enabled ? "var(--accent-secondary)" : "var(--border)",
+                color: predict.enabled ? "var(--accent-secondary)" : "var(--text-secondary)",
+              }}
+            >
+              Predict mode: {predict.enabled ? "ON" : "OFF"}
+            </button>
+
+            {predict.enabled && (
+              <select
+                value={predict.level}
+                onChange={(e) => predict.setLevel(e.target.value)}
+                aria-label="Prediction question density"
+                style={{
+                  padding: "6px 10px",
+                  background: "var(--surface-2)",
+                  border: "1px solid var(--border)",
+                  borderRadius: "var(--radius)",
+                  color: "var(--text)",
+                  fontSize: "12px",
+                }}
+              >
+                <option value="few">Few (5)</option>
+                <option value="more">More (12)</option>
+                <option value="all">All</option>
+              </select>
             )}
 
             {hasTrace && (
@@ -462,6 +520,7 @@ export default function DsaLabRunnerPage() {
                 {codeLines.map((lineText, idx) => {
                   const lineNo = idx + 1;
                   const isActive = lineNo === activeLine;
+                  const isPending = lineNo === pendingLine;
                   const isErrLine = isActive && current?.event === "error";
 
                   return (
@@ -474,12 +533,17 @@ export default function DsaLabRunnerPage() {
                           ? "var(--danger-soft)"
                           : isActive
                           ? "var(--accent-soft)"
+                          : isPending
+                          ? "var(--accent-secondary-soft)"
                           : "transparent",
                         borderLeft: isErrLine
                           ? "3px solid var(--danger)"
                           : isActive
                           ? "3px solid var(--accent)"
+                          : isPending
+                          ? "3px solid var(--accent-secondary)"
                           : "3px solid transparent",
+                        outline: isPending ? "1px solid var(--accent-secondary)" : "none",
                       }}
                     >
                       <span
@@ -504,9 +568,29 @@ export default function DsaLabRunnerPage() {
             )}
           </GlassPanel>
 
-          {/* Right: TraceViewport Slot + State Panel */}
+          {/* Right: TraceViewport Slot + Predict Card + State Panel */}
           <div style={{ display: "flex", flexDirection: "column", gap: "var(--space-4)" }}>
             <TraceViewport trace={trace} activeLineText={activeLineText} />
+
+            {hasTrace && (
+              <PredictCard
+                predict={predict}
+                lastEarnedXp={lastEarnedXp}
+                onAnswer={(optIdx) => {
+                  setLastEarnedXp(0);
+                  predict.answer(optIdx, (targetIdx) => seek(targetIdx));
+                }}
+                onSkip={() => predict.skip((targetIdx) => seek(targetIdx))}
+                onContinue={() => predict.continueRun(() => setPlaying(true))}
+                onTurnOff={() => predict.setEnabled(false)}
+                onReplayMissed={() => predict.replayMissed((targetIdx) => seek(targetIdx))}
+                onRunAgain={() => {
+                  predict.resetPredict();
+                  seek(0);
+                  setPlaying(true);
+                }}
+              />
+            )}
 
             {/* Error Card (shown on error step) */}
             {hasTrace && current?.event === "error" && (
